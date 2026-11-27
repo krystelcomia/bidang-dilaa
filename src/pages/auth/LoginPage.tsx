@@ -75,7 +75,7 @@ export function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="username o email@school.edu.ph"
-              className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+              className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
             />
           </div>
         </div>
@@ -84,13 +84,13 @@ export function LoginPage() {
           <div className="flex items-center justify-between mb-2">
             <label
               htmlFor="password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700"
             >
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+              className="text-xs font-semibold text-blue-700 hover:text-blue-800 hover:underline"
             >
               Nakalimutan ang password?
             </Link>
@@ -104,13 +104,13 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Ilagay ang iyong password"
-              className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+              className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Itago ang password' : 'Ipakita ang password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/70 transition cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -118,7 +118,7 @@ export function LoginPage() {
         </div>
 
         <div className="flex items-center justify-between pt-0.5">
-          <label className="inline-flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={rememberMe}
@@ -139,11 +139,11 @@ export function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-7 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1.5 text-sm">
-        <span className="text-slate-500">Wala ka pang Student account?</span>
+      <div className="mt-7 pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+        <span className="text-slate-600">Wala ka pang Student account?</span>
         <Link
           to="/register"
-          className="font-semibold text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1"
+          className="font-semibold text-blue-700 hover:text-blue-800 hover:underline inline-flex items-center gap-1"
         >
           <span>Gumawa ng Account</span>
           <ArrowRight className="w-3.5 h-3.5" />

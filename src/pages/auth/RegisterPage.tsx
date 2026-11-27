@@ -140,7 +140,7 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Maria Clara Santos"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -148,7 +148,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="studentId"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Student ID *
             </label>
@@ -160,7 +160,7 @@ export function RegisterPage() {
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
                 placeholder="2026-00123"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -170,7 +170,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Email Address *
             </label>
@@ -183,7 +183,7 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="maria@school.edu.ph"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -191,7 +191,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="username"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Username *
             </label>
@@ -204,7 +204,7 @@ export function RegisterPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="maria.santos"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -214,9 +214,9 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="gradeLevel"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
-              Baitang / Antas <span className="text-slate-400 font-normal">(Opsyonal)</span>
+              Baitang / Antas <span className="text-slate-500 font-medium">(Opsyonal)</span>
             </label>
             <input
               id="gradeLevel"
@@ -224,16 +224,16 @@ export function RegisterPage() {
               value={gradeLevel}
               onChange={(e) => setGradeLevel(e.target.value)}
               placeholder="Hal. Baitang 10 / 1st Year"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
             />
           </div>
 
           <div>
             <label
               htmlFor="section"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
-              Seksyon <span className="text-slate-400 font-normal">(Opsyonal)</span>
+              Seksyon <span className="text-slate-500 font-medium">(Opsyonal)</span>
             </label>
             <input
               id="section"
@@ -241,7 +241,7 @@ export function RegisterPage() {
               value={section}
               onChange={(e) => setSection(e.target.value)}
               placeholder="Hal. Rizal"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
             />
           </div>
         </div>
@@ -250,7 +250,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="reg-password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Password *
             </label>
@@ -263,13 +263,13 @@ export function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min. 8 karakter"
-                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((p) => !p)}
                 aria-label={showPassword ? 'Itago ang password' : 'Ipakita ang password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/70 transition cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -279,7 +279,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="confirmPassword"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Kumpirmahin ang Password *
             </label>
@@ -292,7 +292,7 @@ export function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulitin ang password"
-                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/12 transition-all"
+                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
@@ -302,7 +302,7 @@ export function RegisterPage() {
                     ? 'Itago ang kumpirmasyon ng password'
                     : 'Ipakita ang kumpirmasyon ng password'
                 }
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/70 transition cursor-pointer"
               >
                 {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -312,16 +312,16 @@ export function RegisterPage() {
 
         {/* Segmented Password Strength & Checklist */}
         {password.length > 0 && (
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+          <div className="rounded-2xl bg-white/70 border border-slate-200/80 p-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-600">Lakas ng Password</span>
+              <span className="font-semibold text-slate-700">Lakas ng Password</span>
               <span
                 className={`font-bold ${
                   strength === 4
-                    ? 'text-emerald-600'
+                    ? 'text-emerald-700'
                     : strength >= 2
-                      ? 'text-amber-600'
-                      : 'text-rose-600'
+                      ? 'text-amber-700'
+                      : 'text-rose-700'
                 }`}
               >
                 {strengthLabel}
@@ -338,7 +338,7 @@ export function RegisterPage() {
                         : strength >= 2
                           ? 'bg-amber-500'
                           : 'bg-rose-500'
-                      : 'bg-slate-200'
+                      : 'bg-slate-200/80'
                   }`}
                 />
               ))}
@@ -353,7 +353,7 @@ export function RegisterPage() {
                 <span
                   key={item.label}
                   className={`inline-flex items-center gap-1 font-medium ${
-                    item.ok ? 'text-emerald-700' : 'text-slate-400'
+                    item.ok ? 'text-emerald-700' : 'text-slate-500'
                   }`}
                 >
                   <Check className="w-3 h-3" />
@@ -365,7 +365,7 @@ export function RegisterPage() {
         )}
 
         {confirmPassword.length > 0 && password === confirmPassword && (
-          <p className="text-xs text-emerald-600 flex items-center gap-1.5 font-semibold">
+          <p className="text-xs text-emerald-700 flex items-center gap-1.5 font-semibold">
             <CheckCircle2 className="w-4 h-4" /> Magkatugma ang password
           </p>
         )}
@@ -380,11 +380,11 @@ export function RegisterPage() {
         </button>
       </form>
 
-      <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1.5 text-sm">
-        <span className="text-slate-500">Mayroon ka nang Bidang-Dila account?</span>
+      <div className="mt-6 pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+        <span className="text-slate-600">Mayroon ka nang Bidang-Dila account?</span>
         <Link
           to="/login"
-          className="font-semibold text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1"
+          className="font-semibold text-blue-700 hover:text-blue-800 hover:underline inline-flex items-center gap-1"
         >
           <span>Log In dito</span>
           <ArrowRight className="w-3.5 h-3.5" />

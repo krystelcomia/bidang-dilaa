@@ -150,7 +150,7 @@ export function HomePage() {
         <div className="absolute -right-24 -top-24 w-[28rem] h-[28rem] rounded-full bg-sky-400/20 blur-3xl pointer-events-none" />
         <div className="absolute -left-24 bottom-0 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="relative z-10 w-full px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-xs font-semibold text-sky-100">
               <Sparkles className="w-3.5 h-3.5 text-sky-300" />
@@ -267,7 +267,7 @@ export function HomePage() {
 
       {/* Interactive Tagalog Speaking Demo Showcase */}
       <section id="samples" className="py-16 sm:py-20 bg-white border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3">
               <Mic className="w-3.5 h-3.5" />
@@ -379,7 +379,7 @@ export function HomePage() {
 
       {/* Core Platform Features */}
       <section id="features" className="py-16 sm:py-20 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3">
               <Award className="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ export function HomePage() {
 
       {/* How It Works */}
       <section id="how-it-works" className="py-16 sm:py-20 bg-white border-t border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="font-display text-3xl font-extrabold text-slate-900">
               Paano Gumagana ang BIDANG-DILA?

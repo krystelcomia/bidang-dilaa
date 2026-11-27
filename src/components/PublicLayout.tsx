@@ -20,7 +20,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Shared Top Sticky Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 h-18 flex items-center justify-between gap-4">
           <Link to="/" className="shrink-0">
             <BrandLogo size="sm" showTagline />
           </Link>
@@ -176,12 +176,12 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       <main className="flex-1 flex flex-col">{children}</main>
 
       {/* Shared Footer */}
-      <footer className="bg-slate-950 text-slate-300 py-10 border-t border-slate-800/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link to="/">
-            <BrandLogo inverted size="sm" showTagline />
+      <footer className="bg-white text-slate-700 py-6 sm:py-7 border-t border-slate-200/80">
+        <div className="w-full px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <Link to="/" className="shrink-0">
+            <BrandLogo size="sm" showTagline />
           </Link>
-          <div className="text-xs text-slate-400 text-center sm:text-right">
+          <div className="text-xs text-slate-500 text-center sm:text-right">
             <div>© {new Date().getFullYear()} BIDANG-DILA • Filipino Speaking Assessment Platform</div>
             <div className="mt-1">Husay sa Pagsasalita, Lakas sa Pagpapahayag.</div>
           </div>
