@@ -24,7 +24,7 @@ export function ProtectedRoute({
   }
 
   if (!user) {
-    return <Navigate to="/?auth=login" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   if (allowedRole && user.role !== allowedRole) {

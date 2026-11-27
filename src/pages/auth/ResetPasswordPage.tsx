@@ -61,7 +61,7 @@ export function ResetPasswordPage() {
             </div>
             <p>{success}</p>
             <Link
-              to="/?auth=login"
+              to="/login"
               className="inline-block px-4 py-2 rounded-xl bg-brand-gradient text-white font-semibold text-xs"
             >
               Mag-login Ngayon
@@ -120,11 +120,11 @@ export function ResetPasswordPage() {
 
         <div className="mt-6 text-center">
           <Link
-            to="/?auth=login"
+            to="/login"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-blue-600"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Bumalik sa Home / Log In</span>
+            <span>Bumalik sa Log In</span>
           </Link>
         </div>
       </div>

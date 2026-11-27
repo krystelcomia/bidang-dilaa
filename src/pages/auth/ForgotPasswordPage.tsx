@@ -110,11 +110,11 @@ export function ForgotPasswordPage() {
 
         <div className="mt-6 text-center">
           <Link
-            to="/?auth=login"
+            to="/login"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-blue-600"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Bumalik sa Home / Log In</span>
+            <span>Bumalik sa Log In</span>
           </Link>
         </div>
       </div>

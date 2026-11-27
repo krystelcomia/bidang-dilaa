@@ -3,6 +3,8 @@ import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { HomePage } from './pages/HomePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ActivityHistoryPage } from './pages/student/ActivityHistoryPage';
 import { MyQuestionsPage } from './pages/student/MyQuestionsPage';
@@ -26,9 +28,24 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<Navigate to="/?auth=login" replace />} />
-          <Route path="/register" element={<Navigate to="/?auth=signup" replace />} />
 
+          {/* Dedicated Auth Routes */}
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
           <Route
             path="/forgot-password"
             element={

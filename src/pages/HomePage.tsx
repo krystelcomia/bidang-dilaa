@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -19,7 +19,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AuthModals, type AuthModalMode } from '../components/AuthModals';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
@@ -138,32 +137,9 @@ const WORKFLOW_STEPS = [
 export function HomePage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [authModal, setAuthModal] = useState<AuthModalMode>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePromptIdx, setActivePromptIdx] = useState(0);
-
-  useEffect(() => {
-    const authParam = searchParams.get('auth');
-    if (authParam === 'login' || authParam === 'signup') {
-      setAuthModal(authParam);
-    }
-  }, [searchParams]);
-
-  const openAuthModal = (mode: 'login' | 'signup') => {
-    setMobileMenuOpen(false);
-    setAuthModal(mode);
-  };
-
-  const closeAuthModal = () => {
-    setAuthModal(null);
-    if (searchParams.has('auth')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('auth');
-      setSearchParams(next, { replace: true });
-    }
-  };
 
   const activeSample = SAMPLE_PROMPTS[activePromptIdx];
 
@@ -191,7 +167,7 @@ export function HomePage() {
             </a>
           </nav>
 
-          {/* Header Auth Actions */}
+          {/* Header Auth Links to Separate Pages */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
             {user ? (
               <>
@@ -215,22 +191,20 @@ export function HomePage() {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('login')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold text-blue-700 hover:bg-blue-50 transition cursor-pointer"
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold text-blue-700 hover:bg-blue-50 transition"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Log In</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup')}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm shadow-blue-600/20 hover:opacity-95 transition cursor-pointer"
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm shadow-blue-600/20 hover:opacity-95 transition"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>Sign Up</span>
-                </button>
+                </Link>
               </>
             )}
           </div>
@@ -293,20 +267,20 @@ export function HomePage() {
                 </button>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('login')}
-                    className="flex-1 py-2.5 rounded-xl border border-blue-200 text-blue-700 text-sm font-semibold"
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl border border-blue-200 text-blue-700 text-sm font-semibold text-center"
                   >
                     Log In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('signup')}
-                    className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold text-center"
                   >
                     Sign Up
-                  </button>
+                  </Link>
                 </>
               )}
             </div>
@@ -358,22 +332,20 @@ export function HomePage() {
                 </button>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('signup')}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-blue-800 font-bold text-sm shadow-xl hover:bg-blue-50 transition cursor-pointer"
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-blue-800 font-bold text-sm shadow-xl hover:bg-blue-50 transition"
                   >
                     <UserPlus className="w-4 h-4" />
                     <span>Magsimula Bilang Mag-aaral</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('login')}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 border border-white/25 text-white font-semibold text-sm backdrop-blur-sm hover:bg-white/20 transition cursor-pointer"
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 border border-white/25 text-white font-semibold text-sm backdrop-blur-sm hover:bg-white/20 transition"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>Log In</span>
-                  </button>
+                  </Link>
                 </>
               )}
             </div>
@@ -405,7 +377,6 @@ export function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/15" />
 
-                {/* Floating Live Status Badge */}
                 <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/65 backdrop-blur-md border border-white/20 text-xs font-semibold text-white">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
@@ -414,7 +385,6 @@ export function HomePage() {
                   <span>Tagalog STT • fil-PH Active</span>
                 </div>
 
-                {/* Bottom Overlay Bar with Animated Equalizer */}
                 <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/15 p-3.5 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-brand-gradient flex items-center justify-center shrink-0">
                     <Mic className="w-5 h-5 text-white" />
@@ -543,13 +513,12 @@ export function HomePage() {
                   </div>
                 </div>
                 {!user && (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('signup')}
-                    className="w-full py-2.5 rounded-xl bg-brand-gradient text-white text-xs font-bold hover:opacity-95 transition cursor-pointer"
+                  <Link
+                    to="/register"
+                    className="block text-center w-full py-2.5 rounded-xl bg-brand-gradient text-white text-xs font-bold hover:opacity-95 transition"
                   >
                     Subukan Gamit ang Iyong Boses →
-                  </button>
+                  </Link>
                 )}
               </div>
             </div>
@@ -643,14 +612,13 @@ export function HomePage() {
                 </ul>
               </div>
               {!user && (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signup')}
-                  className="mt-6 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm cursor-pointer"
+                <Link
+                  to="/register"
+                  className="mt-6 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm"
                 >
                   <span>Gumawa ng Student Account</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </Link>
               )}
             </div>
 
@@ -667,14 +635,13 @@ export function HomePage() {
                 </ul>
               </div>
               {!user && (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('login')}
-                  className="mt-6 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-semibold hover:bg-blue-50 transition cursor-pointer"
+                <Link
+                  to="/login"
+                  className="mt-6 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-semibold hover:bg-blue-50 transition"
                 >
                   <span>Mag-Log In sa Portal</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </Link>
               )}
             </div>
           </div>
@@ -691,13 +658,6 @@ export function HomePage() {
           </div>
         </div>
       </footer>
-
-      {/* Header-Triggered Log In & Sign Up Modals */}
-      <AuthModals
-        mode={authModal}
-        onClose={closeAuthModal}
-        onSwitchMode={(next) => setAuthModal(next)}
-      />
     </div>
   );
 }
