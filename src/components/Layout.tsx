@@ -76,8 +76,8 @@ export function DashboardLayout({
   const navItems = isAdmin ? adminNav : studentNav;
 
   const handleLogout = async () => {
+    navigate('/', { replace: true });
     await logout();
-    navigate('/login');
   };
 
   const isActive = (path: string) =>

@@ -1,9 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { HomePage } from './pages/HomePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ActivityHistoryPage } from './pages/student/ActivityHistoryPage';
 import { MyQuestionsPage } from './pages/student/MyQuestionsPage';
@@ -21,42 +20,15 @@ import { AdminResponsesPage } from './pages/admin/AdminResponsesPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
 
-function RootRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  return (
-    <Navigate
-      to={user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'}
-      replace
-    />
-  );
-}
-
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<RootRedirect />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<Navigate to="/?auth=login" replace />} />
+          <Route path="/register" element={<Navigate to="/?auth=signup" replace />} />
 
-          {/* Public Auth Routes */}
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicOnlyRoute>
-                <RegisterPage />
-              </PublicOnlyRoute>
-            }
-          />
           <Route
             path="/forgot-password"
             element={
@@ -218,7 +190,7 @@ export function App() {
             }
           />
 
-          <Route path="*" element={<RootRedirect />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
