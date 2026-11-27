@@ -58,3 +58,33 @@
 .animate-fade-up {
   animation: fade-up 0.28s ease-out both;
 }
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: center;
+  animation: eq-bar 1.25s ease-in-out infinite;
+}
+
+.bg-hero-mesh {
+  background-color: #0b1f5b;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(37, 99, 235, 0.48) 0%, transparent 48%),
+    radial-gradient(circle at 75% 88%, rgba(14, 165, 233, 0.26) 0%, transparent 45%),
+    linear-gradient(140deg, #0a1b4e 0%, #16378c 45%, #1d4ed8 80%, #0369a1 100%);
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(186, 230, 253, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
