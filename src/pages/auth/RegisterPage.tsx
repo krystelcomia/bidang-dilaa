@@ -12,7 +12,7 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
-import { BrandLogo } from '../../components/BrandLogo';
+import { PublicLayout } from '../../components/PublicLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 
@@ -115,14 +115,9 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-soft py-10 px-4 sm:px-6 flex flex-col items-center justify-center">
-      <div className="mb-6">
-        <Link to="/" title="Bumalik sa Home Page">
-          <BrandLogo size="lg" showTagline />
-        </Link>
-      </div>
-
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl shadow-blue-900/5 border border-slate-200/80 p-6 sm:p-10 animate-fade-up">
+    <PublicLayout>
+      <div className="flex-1 bg-brand-soft py-10 px-4 sm:px-6 flex flex-col items-center justify-center">
+        <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl shadow-blue-900/5 border border-slate-200/80 p-6 sm:p-10 animate-fade-up">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
             <UserCheck className="w-3.5 h-3.5" />
@@ -353,6 +348,7 @@ export function RegisterPage() {
           </p>
         </div>
       </div>
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

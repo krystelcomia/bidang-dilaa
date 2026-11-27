@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, Lock } from 'lucide-react';
-import { BrandLogo } from '../../components/BrandLogo';
+import { PublicLayout } from '../../components/PublicLayout';
 import { apiFetch, ApiError } from '../../lib/api';
 
 export function ResetPasswordPage() {
@@ -36,12 +36,9 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-soft flex flex-col items-center justify-center p-4">
-      <div className="mb-6">
-        <BrandLogo size="lg" showTagline />
-      </div>
-
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-7 sm:p-9 animate-fade-up">
+    <PublicLayout>
+      <div className="flex-1 bg-brand-soft flex flex-col items-center justify-center p-4 py-12">
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-7 sm:p-9 animate-fade-up">
         <h1 className="font-display text-2xl font-bold text-slate-900">Magtakda ng Bagong Password</h1>
         <p className="text-sm text-slate-500 mt-1 mb-6">
           Gumawa ng matibay na bagong password para sa iyong Bidang-Dila account.
@@ -128,6 +125,7 @@ export function ResetPasswordPage() {
           </Link>
         </div>
       </div>
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

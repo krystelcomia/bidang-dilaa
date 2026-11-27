@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, KeyRound, Mail } from 'lucide-react';
-import { BrandLogo } from '../../components/BrandLogo';
+import { PublicLayout } from '../../components/PublicLayout';
 import { apiFetch, ApiError } from '../../lib/api';
 
 export function ForgotPasswordPage() {
@@ -42,12 +42,9 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-soft flex flex-col items-center justify-center p-4">
-      <div className="mb-6">
-        <BrandLogo size="lg" showTagline />
-      </div>
-
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-7 sm:p-9 animate-fade-up">
+    <PublicLayout>
+      <div className="flex-1 bg-brand-soft flex flex-col items-center justify-center p-4 py-12">
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-7 sm:p-9 animate-fade-up">
         <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
           <KeyRound className="w-5 h-5" />
         </div>
@@ -118,6 +115,7 @@ export function ForgotPasswordPage() {
           </Link>
         </div>
       </div>
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

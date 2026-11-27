@@ -11,15 +11,13 @@ import {
   GraduationCap,
   Languages,
   LogIn,
-  Menu,
   Mic,
   ShieldCheck,
   Sparkles,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
-import { BrandLogo } from '../components/BrandLogo';
+import { PublicLayout } from '../components/PublicLayout';
 import { useAuth } from '../context/AuthContext';
 
 const SAMPLE_PROMPTS = [
@@ -135,159 +133,14 @@ const WORKFLOW_STEPS = [
 ];
 
 export function HomePage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePromptIdx, setActivePromptIdx] = useState(0);
 
   const activeSample = SAMPLE_PROMPTS[activePromptIdx];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Sticky Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
-          <a href="#hero" className="shrink-0">
-            <BrandLogo size="sm" showTagline />
-          </a>
-
-          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
-            <a href="#hero" className="hover:text-blue-700 transition">
-              Home
-            </a>
-            <a href="#samples" className="hover:text-blue-700 transition">
-              Halimbawang Tanong
-            </a>
-            <a href="#features" className="hover:text-blue-700 transition">
-              Mga Tampok
-            </a>
-            <a href="#how-it-works" className="hover:text-blue-700 transition">
-              Paano Gumagana
-            </a>
-          </nav>
-
-          {/* Header Auth Links to Separate Pages */}
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate(user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard')
-                  }
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm hover:opacity-95 transition cursor-pointer"
-                >
-                  <span>Pumunta sa Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                >
-                  Log Out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold text-blue-700 hover:bg-blue-50 transition"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>Log In</span>
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold shadow-sm shadow-blue-600/20 hover:opacity-95 transition"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Sign Up</span>
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? 'Isara ang menu' : 'Buksan ang menu'}
-            className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {/* Mobile Dropdown Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-3 animate-fade-up">
-            <div className="flex flex-col space-y-2 text-sm font-semibold text-slate-700">
-              <a
-                href="#hero"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-blue-700"
-              >
-                Home
-              </a>
-              <a
-                href="#samples"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-blue-700"
-              >
-                Halimbawang Tanong
-              </a>
-              <a
-                href="#features"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-blue-700"
-              >
-                Mga Tampok
-              </a>
-              <a
-                href="#how-it-works"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-blue-700"
-              >
-                Paano Gumagana
-              </a>
-            </div>
-            <div className="pt-3 border-t border-slate-100 flex gap-2.5">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigate(user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
-                >
-                  Pumunta sa Dashboard
-                </button>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl border border-blue-200 text-blue-700 text-sm font-semibold text-center"
-                  >
-                    Log In
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold text-center"
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </header>
-
+    <PublicLayout>
       {/* Hero Section */}
       <section
         id="hero"
@@ -298,7 +151,6 @@ export function HomePage() {
         <div className="absolute -left-24 bottom-0 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Hero Copy */}
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-xs font-semibold text-sky-100">
               <Sparkles className="w-3.5 h-3.5 text-sky-300" />
@@ -366,7 +218,6 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Hero Visual Showcase Card featuring the Student Illustration */}
           <div className="lg:col-span-6">
             <div className="relative rounded-3xl p-2.5 bg-white/10 border border-white/20 backdrop-blur-xl shadow-2xl shadow-blue-950/50">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-900">
@@ -647,17 +498,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-slate-950 text-slate-300 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <BrandLogo inverted size="sm" showTagline />
-          <div className="text-xs text-slate-400 text-center sm:text-right">
-            <div>© {new Date().getFullYear()} BIDANG-DILA • Filipino Speaking Assessment Platform</div>
-            <div className="mt-1">Husay sa Pagsasalita, Lakas sa Pagpapahayag.</div>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </PublicLayout>
   );
 }
