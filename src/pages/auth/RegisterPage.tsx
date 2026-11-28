@@ -23,9 +23,7 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
   const [gradeLevel, setGradeLevel] = useState('');
-  const [section, setSection] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -61,7 +59,6 @@ export function RegisterPage() {
       !fullName.trim() ||
       !studentId.trim() ||
       !email.trim() ||
-      !username.trim() ||
       !password ||
       !confirmPassword
     ) {
@@ -85,11 +82,9 @@ export function RegisterPage() {
         fullName: fullName.trim(),
         studentId: studentId.trim(),
         email: email.trim(),
-        username: username.trim(),
         password,
         confirmPassword,
         gradeLevel: gradeLevel.trim(),
-        section: section.trim(),
       });
       navigate('/student/dashboard', { replace: true });
     } catch (err) {
@@ -127,7 +122,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="fullName"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Buong Pangalan *
             </label>
@@ -190,59 +185,22 @@ export function RegisterPage() {
 
           <div>
             <label
-              htmlFor="username"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-            >
-              Username *
-            </label>
-            <div className="relative group">
-              <User className="w-4 h-4 text-slate-400 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="username"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="maria.santos"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label
               htmlFor="gradeLevel"
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Baitang / Antas <span className="text-slate-500 font-medium">(Opsyonal)</span>
             </label>
-            <input
-              id="gradeLevel"
-              type="text"
-              value={gradeLevel}
-              onChange={(e) => setGradeLevel(e.target.value)}
-              placeholder="Hal. Baitang 10 / 1st Year"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="section"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-            >
-              Seksyon <span className="text-slate-500 font-medium">(Opsyonal)</span>
-            </label>
-            <input
-              id="section"
-              type="text"
-              value={section}
-              onChange={(e) => setSection(e.target.value)}
-              placeholder="Hal. Rizal"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
-            />
+            <div className="relative group">
+              <GraduationCap className="w-4 h-4 text-slate-400 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="gradeLevel"
+                type="text"
+                value={gradeLevel}
+                onChange={(e) => setGradeLevel(e.target.value)}
+                placeholder="Hal. Baitang 10 / 1st Year"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+              />
+            </div>
           </div>
         </div>
 

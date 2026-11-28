@@ -154,19 +154,23 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   });
   assert.equal(dupRes.status, 409);
 
-  // Register student 2 legitimately
-  const reg2 = await student2.json<{ user: { id: number } }>('/api/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({
-      fullName: 'Maria Santos',
-      studentId: '2026-0002',
-      email: 'maria@school.edu.ph',
-      username: 'marias',
-      password: 'Student@2026',
-      confirmPassword: 'Student@2026',
-    }),
-  });
+  // Register student 2 legitimately without username or section (auto-generates unique username)
+  const reg2 = await student2.json<{ user: { id: number; username: string; section: string } }>(
+    '/api/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: 'Maria Santos',
+        studentId: '2026-0002',
+        email: 'maria@school.edu.ph',
+        password: 'Student@2026',
+        confirmPassword: 'Student@2026',
+      }),
+    }
+  );
   assert.equal(reg2.status, 201);
+  assert.equal(reg2.data.user.username, 'maria');
+  assert.equal(reg2.data.user.section, '');
 
   // 3. Session persistence check (/api/auth/me)
   const me1 = await student1.json<{ user: { username: string; role: string } }>('/api/auth/me');

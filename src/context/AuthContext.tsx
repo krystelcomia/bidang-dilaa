@@ -12,7 +12,7 @@ interface AuthContextValue {
     fullName: string;
     studentId: string;
     email: string;
-    username: string;
+    username?: string;
     password: string;
     confirmPassword: string;
     gradeLevel?: string;
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fullName: string;
       studentId: string;
       email: string;
-      username: string;
+      username?: string;
       password: string;
       confirmPassword: string;
       gradeLevel?: string;

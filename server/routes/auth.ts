@@ -23,6 +23,29 @@ const router = Router();
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,32}$/;
 
+async function generateUniqueUsername(
+  db: Awaited<ReturnType<typeof getDb>>,
+  email: string,
+  studentId: string
+): Promise<string> {
+  const localPart = email.split('@')[0] || '';
+  const sanitized = localPart.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase();
+  const idFallback = studentId.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase();
+  const seed = sanitized.length >= 3 ? sanitized : `stu.${idFallback || 'user'}`;
+  const base = (seed.length >= 3 ? seed : `${seed}000`).slice(0, 24);
+
+  if (!(await db.get('SELECT id FROM users WHERE username = ?', base))) {
+    return base;
+  }
+  for (let i = 1; i <= 99; i++) {
+    const candidate = `${base.slice(0, 27)}.${i}`;
+    if (!(await db.get('SELECT id FROM users WHERE username = ?', candidate))) {
+      return candidate;
+    }
+  }
+  return `${base.slice(0, 23)}.${crypto.randomBytes(4).toString('hex')}`;
+}
+
 router.get('/me', async (req, res) => {
   const { user } = await resolveAuthenticatedUser(req);
   const settings = await getSystemSettings();
@@ -51,13 +74,13 @@ router.post('/register', async (req, res) => {
   const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
   const cleanStudentId = typeof studentId === 'string' ? studentId.trim().toUpperCase() : '';
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  const cleanUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
+  const requestedUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
   const cleanPassword = typeof password === 'string' ? password : '';
   const cleanConfirm = typeof confirmPassword === 'string' ? confirmPassword : '';
   const cleanGrade = typeof gradeLevel === 'string' ? gradeLevel.trim() : '';
   const cleanSection = typeof section === 'string' ? section.trim() : '';
 
-  if (!cleanName || !cleanStudentId || !cleanEmail || !cleanUsername || !cleanPassword || !cleanConfirm) {
+  if (!cleanName || !cleanStudentId || !cleanEmail || !cleanPassword || !cleanConfirm) {
     res.status(400).json({ error: 'Pakipunan ang lahat ng kinakailangang impormasyon.' });
     return;
   }
@@ -69,7 +92,7 @@ router.post('/register', async (req, res) => {
     res.status(400).json({ error: 'Maglagay ng wastong email address.' });
     return;
   }
-  if (!USERNAME_REGEX.test(cleanUsername)) {
+  if (requestedUsername && !USERNAME_REGEX.test(requestedUsername)) {
     res.status(400).json({
       error: 'Ang username ay dapat 3–32 karakter at gumamit lamang ng letra, numero, tuldok, o gitling.',
     });
@@ -90,7 +113,10 @@ router.post('/register', async (req, res) => {
     res.status(409).json({ error: 'Ginagamit na ang email address na ito.' });
     return;
   }
-  if (await db.get('SELECT id FROM users WHERE username = ?', cleanUsername)) {
+  if (
+    requestedUsername &&
+    (await db.get('SELECT id FROM users WHERE username = ?', requestedUsername))
+  ) {
     res.status(409).json({ error: 'Ginagamit na ang username na ito.' });
     return;
   }
@@ -98,6 +124,9 @@ router.post('/register', async (req, res) => {
     res.status(409).json({ error: 'May nakarehistro nang account gamit ang Student ID na ito.' });
     return;
   }
+
+  const cleanUsername =
+    requestedUsername || (await generateUniqueUsername(db, cleanEmail, cleanStudentId));
 
   const passwordHash = hashPassword(cleanPassword);
   const now = nowIso();
