@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Award, CheckCircle2, FileAudio, MessageSquare, Mic, RotateCcw, XCircle } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Award, CheckCircle2, FileAudio, MessageSquare, Mic, RotateCcw, XCircle } from 'lucide-react';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { DashboardLayout } from '../../components/Layout';
 import {
@@ -15,8 +15,14 @@ import type { VoiceResponseItem } from '../../lib/types';
 
 export function MyResponsesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [responses, setResponses] = useState<VoiceResponseItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const questionIdFilter = searchParams.get('questionId');
+  const displayedResponses = questionIdFilter
+    ? responses.filter((r) => String(r.question_id) === questionIdFilter)
+    : responses;
 
   useEffect(() => {
     apiFetch<{ responses: VoiceResponseItem[] }>('/api/student/responses')
@@ -29,32 +35,62 @@ export function MyResponsesPage() {
       pageTitle="My Responses"
       pageSubtitle="Pakinggan ang iyong mga naisumiteng voice recording at tingnan ang pagsusuri ng Admin"
     >
+      {questionIdFilter && !loading && (
+        <div className="mb-5 rounded-2xl bg-blue-50/80 border border-blue-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="text-slate-700">
+            Ipinapakita ang iyong mga sagot para sa tanong na ito (
+            <strong className="text-blue-700">{displayedResponses.length}</strong> tugon).
+          </div>
+          <button
+            type="button"
+            onClick={() => setSearchParams({})}
+            className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Ipakita Lahat ng Tugon</span>
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-500">
           Nilo-load ang iyong mga tugon...
         </div>
-      ) : responses.length === 0 ? (
+      ) : displayedResponses.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center max-w-xl mx-auto">
           <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
             <FileAudio className="w-7 h-7" />
           </div>
           <h2 className="font-display text-xl font-bold text-slate-900">
-            Wala ka pang naisumiteng tugon
+            {questionIdFilter
+              ? 'Wala ka pang naisumiteng sagot sa tanong na ito'
+              : 'Wala ka pang naisumiteng tugon'}
           </h2>
           <p className="text-sm text-slate-500 mt-1 mb-6">
-            Pumunta sa Speaking Activity upang sagutin ang iyong unang tanong sa Filipino.
+            Pumunta sa Speaking Activity upang sagutin ang iyong tanong sa Filipino.
           </p>
-          <Link
-            to="/student/speak"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
-          >
-            <Mic className="w-4 h-4" />
-            <span>Magsimulang Magsalita</span>
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {questionIdFilter && (
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Tingnan Lahat ng Tugon
+              </button>
+            )}
+            <Link
+              to="/student/speak"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
+            >
+              <Mic className="w-4 h-4" />
+              <span>Magsimulang Magsalita</span>
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-6">
-          {responses.map((resp) => {
+          {displayedResponses.map((resp) => {
             const statusMeta = getResponseStatusMeta(resp.status);
             let criteriaScores: Record<string, number> = {};
             try {

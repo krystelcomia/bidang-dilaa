@@ -17,6 +17,7 @@ import { StudentRequestsPage } from './pages/student/StudentRequestsPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminLogsPage } from './pages/admin/AdminLogsPage';
 import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
+import { AdminQuestionResponsesPage } from './pages/admin/AdminQuestionResponsesPage';
 import { AdminQuestionsPage } from './pages/admin/AdminQuestionsPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminRequestsPage } from './pages/admin/AdminRequestsPage';
@@ -155,6 +156,14 @@ export function App() {
             element={
               <ProtectedRoute allowedRole="admin">
                 <AdminQuestionsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/questions/:id/responses"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <AdminQuestionResponsesPage />
               </ProtectedRoute>
             }
           />

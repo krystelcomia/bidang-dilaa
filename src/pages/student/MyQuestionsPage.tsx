@@ -182,7 +182,7 @@ export function MyQuestionsPage() {
                   {locked ? (
                     <button
                       type="button"
-                      onClick={() => navigate('/student/responses')}
+                      onClick={() => navigate(`/student/responses?questionId=${q.id}`)}
                       className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       Tingnan ang Sagot

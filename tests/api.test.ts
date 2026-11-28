@@ -778,6 +778,29 @@ test('Continuous Start Speaking session, history persistence, and Admin Correct/
   });
   assert.equal(evalIncorrect.status, 200);
 
+  // 3b. Question-specific Admin endpoint returns complete answer details for that question
+  const qDetailRes = await admClient.json<{
+    question: { id: number; response_count: number; unique_students_count: number };
+    responses: Array<{
+      id: number;
+      question_id: number;
+      student_name: string;
+      final_transcript: string;
+      is_correct: number | null;
+      feedback_text: string | null;
+      word_count: number;
+    }>;
+  }>(`/api/admin/questions/${q1Id}`);
+  assert.equal(qDetailRes.status, 200);
+  assert.ok(qDetailRes.data.question.response_count >= 1);
+  assert.ok(qDetailRes.data.question.unique_students_count >= 1);
+  const lizaQ1Answer = qDetailRes.data.responses.find((r) => r.id === sub1.data.id);
+  assert.ok(lizaQ1Answer);
+  assert.equal(lizaQ1Answer!.question_id, q1Id);
+  assert.equal(lizaQ1Answer!.student_name, 'Liza Soberano');
+  assert.equal(lizaQ1Answer!.is_correct, 1);
+  assert.match(lizaQ1Answer!.feedback_text ?? '', /Tumpak/);
+
   // 4. Student navigates away & returns to Start Speaking -> previous session moves to history with counts & Correct/Incorrect verdicts
   const start2 = await stuClient.json<{
     session: { id: number };

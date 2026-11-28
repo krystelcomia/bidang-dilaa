@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +26,8 @@ import type { EvaluationCriterion, VoiceResponseItem } from '../../lib/types';
 export function AdminResponseDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as { backTo?: string; backLabel?: string } | null;
 
   const [response, setResponse] = useState<VoiceResponseItem | null>(null);
   const [criteria, setCriteria] = useState<EvaluationCriterion[]>([]);
@@ -179,13 +181,25 @@ export function AdminResponseDetailPage() {
       pageSubtitle="Pakinggan ang audio recording, ihambing sa transkripsyon, at magbigay ng marka"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/admin/responses"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-blue-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Bumalik sa Student Responses</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link
+            to={navState?.backTo || '/admin/responses'}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-blue-700"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{navState?.backLabel || 'Bumalik sa Student Responses'}</span>
+          </Link>
+
+          {response?.question_id &&
+            navState?.backTo !== `/admin/questions/${response.question_id}/responses` && (
+              <Link
+                to={`/admin/questions/${response.question_id}/responses`}
+                className="text-xs font-semibold text-blue-600 hover:underline"
+              >
+                Lahat ng Tugon sa Tanong na Ito →
+              </Link>
+            )}
+        </div>
 
         {nextPendingId && (
           <Link

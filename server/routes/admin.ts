@@ -656,9 +656,14 @@ router.get('/questions', async (req, res) => {
 
 router.get('/questions/:id', async (req, res) => {
   const questionId = Number(req.params.id);
+  if (!Number.isInteger(questionId) || questionId <= 0) {
+    res.status(400).json({ error: 'Hindi wastong ID ng tanong.' });
+    return;
+  }
+
   const db = await getDb();
 
-  const question = await db.get(
+  const question = await db.get<Record<string, unknown>>(
     `SELECT
        q.*,
        qc.name AS category_name
@@ -673,32 +678,74 @@ router.get('/questions/:id', async (req, res) => {
     return;
   }
 
-  const responses = await db.all(
+  const rawResponses = await db.all<Record<string, unknown>>(
     `SELECT
        vr.id,
        vr.student_user_id,
+       vr.question_id,
+       vr.speaking_session_id,
+       vr.attempt_number,
        vr.duration_seconds,
        vr.status,
        vr.submitted_at,
        u.full_name AS student_name,
        u.email AS student_email,
+       u.username AS student_username,
        sp.student_id_number,
+       sp.grade_level,
+       sp.section,
+       q.title AS question_title,
+       q.content AS question_content,
+       q.difficulty,
+       qc.name AS category_name,
+       afr.mime_type,
+       afr.file_size_bytes,
+       t.raw_transcript,
        t.final_transcript,
+       t.language_code,
+       t.recognition_method,
        t.word_count,
+       t.was_edited,
        e.score,
+       e.is_correct,
        e.rating_label,
-       e.status AS evaluation_status
+       e.criteria_scores_json,
+       e.status AS evaluation_status,
+       e.evaluated_at,
+       af.feedback_text,
+       COALESCE(sqa.allow_resubmit, 0) AS allow_resubmit
      FROM voice_responses vr
      JOIN users u ON u.id = vr.student_user_id
      LEFT JOIN student_profiles sp ON sp.user_id = u.id
+     JOIN questions q ON q.id = vr.question_id
+     JOIN question_categories qc ON qc.id = q.category_id
+     LEFT JOIN audio_file_references afr ON afr.response_id = vr.id
      LEFT JOIN transcriptions t ON t.response_id = vr.id
      LEFT JOIN evaluations e ON e.response_id = vr.id
+     LEFT JOIN admin_feedback af ON af.response_id = vr.id
+     LEFT JOIN student_question_assignments sqa ON sqa.id = vr.assignment_id
      WHERE vr.question_id = ?
-     ORDER BY vr.submitted_at DESC`,
+     ORDER BY vr.submitted_at DESC, vr.id DESC`,
     questionId
   );
 
-  res.json({ question, responses });
+  const responses = rawResponses.map((r) => ({
+    ...r,
+    score: r.score !== null && r.score !== undefined ? Number(r.score) : null,
+    is_correct:
+      r.is_correct !== null && r.is_correct !== undefined ? Number(r.is_correct) : null,
+  }));
+
+  const uniqueStudentsCount = new Set(responses.map((r) => Number((r as Record<string, unknown>).student_user_id))).size;
+
+  res.json({
+    question: {
+      ...question,
+      response_count: responses.length,
+      unique_students_count: uniqueStudentsCount,
+    },
+    responses,
+  });
 });
 
 router.post('/questions', async (req: AuthRequest, res) => {

@@ -19,7 +19,6 @@ import {
   ApiError,
   formatDateTime,
   getDifficultyBadgeClasses,
-  getResponseStatusMeta,
 } from '../../lib/api';
 import type { QuestionCategory, QuestionDifficulty, QuestionStatus } from '../../lib/types';
 
@@ -60,19 +59,6 @@ export function AdminQuestionsPage() {
     prepSeconds: 15,
   });
   const [formError, setFormError] = useState<string | null>(null);
-
-  const [responsesModal, setResponsesModal] = useState<{
-    question: AdminQuestionRow;
-    responses: Array<{
-      id: number;
-      student_name: string;
-      student_id_number: string;
-      status: string;
-      score: number | null;
-      final_transcript: string;
-      submitted_at: string;
-    }>;
-  } | null>(null);
 
   const [assignModalQ, setAssignModalQ] = useState<AdminQuestionRow | null>(null);
   const [studentsList, setStudentsList] = useState<
@@ -185,22 +171,6 @@ export function AdminQuestionsPage() {
     });
     setToast(msg);
     void loadQuestions();
-  };
-
-  const openQuestionResponses = async (q: AdminQuestionRow) => {
-    const res = await apiFetch<{
-      question: AdminQuestionRow;
-      responses: Array<{
-        id: number;
-        student_name: string;
-        student_id_number: string;
-        status: string;
-        score: number | null;
-        final_transcript: string;
-        submitted_at: string;
-      }>;
-    }>(`/api/admin/questions/${q.id}`);
-    setResponsesModal(res);
   };
 
   const openAssignModal = async (q: AdminQuestionRow) => {
@@ -371,16 +341,15 @@ export function AdminQuestionsPage() {
                   <div className="text-xs text-slate-500 flex flex-wrap gap-4">
                     <span>Nalikha: {formatDateTime(q.created_at)}</span>
                     <span>Oras ng Paghahanda: {q.prep_seconds}s</span>
-                    <button
-                      type="button"
-                      onClick={() => void openQuestionResponses(q)}
-                      className="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    <Link
+                      to={`/admin/questions/${q.id}/responses`}
+                      className="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>
                         {q.unique_students_count} mag-aaral sumagot ({q.response_count} tugon)
                       </span>
-                    </button>
+                    </Link>
                   </div>
                 </div>
 
@@ -583,57 +552,6 @@ export function AdminQuestionsPage() {
             </button>
           </div>
         </form>
-      </Modal>
-
-      {/* Associated Responses Modal */}
-      <Modal
-        open={Boolean(responsesModal)}
-        onClose={() => setResponsesModal(null)}
-        title={`Mga Tugon: ${responsesModal?.question.title || ''}`}
-        subtitle={responsesModal?.question.content}
-        maxWidth="max-w-2xl"
-      >
-        {responsesModal && (
-          <div className="space-y-3">
-            {responsesModal.responses.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-6">
-                Wala pang mag-aaral na sumasagot sa tanong na ito.
-              </p>
-            ) : (
-              responsesModal.responses.map((r) => {
-                const meta = getResponseStatusMeta(r.status);
-                return (
-                  <div
-                    key={r.id}
-                    className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm text-slate-900">
-                        {r.student_name} ({r.student_id_number})
-                      </div>
-                      <p className="text-xs text-slate-600 truncate mt-0.5">
-                        {r.final_transcript || '(Walang transkripsyon)'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${meta.classes}`}
-                      >
-                        {meta.label}
-                      </span>
-                      <Link
-                        to={`/admin/responses/${r.id}`}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
-                      >
-                        Pakinggan
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
       </Modal>
 
       {/* Assign Question Modal */}
