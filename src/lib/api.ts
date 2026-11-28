@@ -100,3 +100,29 @@ export function getResponseStatusMeta(status: string): {
     classes: 'bg-blue-50 text-blue-700 border-blue-200',
   };
 }
+
+export function getCorrectnessMeta(isCorrect: number | null | undefined): {
+  state: 'correct' | 'incorrect' | 'pending';
+  label: string;
+  classes: string;
+} {
+  if (isCorrect === 1) {
+    return {
+      state: 'correct',
+      label: 'Tama (Correct)',
+      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    };
+  }
+  if (isCorrect === 0) {
+    return {
+      state: 'incorrect',
+      label: 'Mali (Incorrect)',
+      classes: 'bg-rose-50 text-rose-700 border-rose-200',
+    };
+  }
+  return {
+    state: 'pending',
+    label: 'Naghihintay ng Pagsusuri',
+    classes: 'bg-blue-50 text-blue-700 border-blue-200',
+  };
+}

@@ -615,3 +615,172 @@ test('Legacy default admin migrates to admin@bidangdila.ph and logs in cleanly',
   assert.equal(loginRes.data.user.role, 'admin');
   assert.equal(loginRes.data.user.email, 'admin@bidangdila.ph');
 });
+
+test('Continuous Start Speaking session, history persistence, and Admin Correct/Incorrect feedback sync', async () => {
+  const stuClient = new CookieClient();
+  const admClient = new CookieClient();
+  const wavBuf = createSilentWavBuffer();
+
+  // Ensure Admin switches assignment mode back to random & logs in
+  const admLogin = await admClient.json('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'admin@bidangdila.ph',
+      password: 'BidangDilaAdmin#2026',
+    }),
+  });
+  assert.equal(admLogin.status, 200);
+
+  await admClient.json('/api/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify({ questionAssignmentMode: 'random', defaultPrepSeconds: 15 }),
+  });
+
+  // Register & log in a fresh student
+  const regRes = await stuClient.json<{ requiresLogin: boolean; user: { id: number } }>(
+    '/api/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: 'Liza Soberano',
+        studentId: '2026-0777',
+        email: 'liza@school.edu.ph',
+        password: 'Student@2026',
+        confirmPassword: 'Student@2026',
+        gradeLevel: 'Baitang 10',
+      }),
+    }
+  );
+  assert.equal(regRes.status, 201);
+
+  const stuLogin = await stuClient.json('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'liza@school.edu.ph',
+      password: 'Student@2026',
+    }),
+  });
+  assert.equal(stuLogin.status, 200);
+
+  // 1. Entering Start Speaking immediately provides active session + question
+  const start1 = await stuClient.json<{
+    session: { id: number };
+    question: { id: number; title: string };
+    currentResponses: unknown[];
+    sessionsHistory: unknown[];
+  }>('/api/student/speaking-sessions/start', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  assert.equal(start1.status, 200);
+  assert.ok(start1.data.session?.id > 0);
+  assert.ok(start1.data.question?.id > 0);
+  const sess1Id = start1.data.session.id;
+
+  // 2. Submit two consecutive continuous responses in Session 1
+  const q1Id = start1.data.question.id;
+  const form1 = new FormData();
+  form1.append('audio', new Blob([wavBuf], { type: 'audio/wav' }), 's1.wav');
+  form1.append('questionId', String(q1Id));
+  form1.append('speakingSessionId', String(sess1Id));
+  form1.append('continuous', 'true');
+  form1.append('durationSeconds', '10');
+  form1.append('finalTranscript', 'Unang tuloy-tuloy na sagot sa Tagalog.');
+
+  const sub1 = await stuClient.json<{
+    id: number;
+    response: { id: number; speaking_session_id: number; question_id: number };
+    nextQuestion: { id: number } | null;
+  }>('/api/student/responses', { method: 'POST', body: form1 });
+  assert.equal(sub1.status, 201);
+  assert.equal(sub1.data.response.speaking_session_id, sess1Id);
+  assert.ok(sub1.data.nextQuestion?.id);
+  assert.notEqual(sub1.data.nextQuestion!.id, q1Id);
+
+  const q2Id = sub1.data.nextQuestion!.id;
+  const form2 = new FormData();
+  form2.append('audio', new Blob([wavBuf], { type: 'audio/wav' }), 's2.wav');
+  form2.append('questionId', String(q2Id));
+  form2.append('speakingSessionId', String(sess1Id));
+  form2.append('continuous', 'true');
+  form2.append('durationSeconds', '11');
+  form2.append('finalTranscript', 'Pangalawang sagot sa parehong sesyon.');
+
+  const sub2 = await stuClient.json<{
+    id: number;
+    response: { id: number; speaking_session_id: number };
+  }>('/api/student/responses', { method: 'POST', body: form2 });
+  assert.equal(sub2.status, 201);
+
+  // 3. Admin sees both student responses immediately in shared DB and grades 1 Correct + 1 Incorrect
+  const admList = await admClient.json<{ responses: Array<{ id: number }> }>(
+    `/api/admin/responses?studentUserId=${regRes.data.user.id}`
+  );
+  assert.equal(admList.status, 200);
+  assert.equal(admList.data.responses.length, 2);
+
+  const evalCorrect = await admClient.json(`/api/admin/responses/${sub1.data.id}/evaluate`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      score: 95,
+      isCorrect: true,
+      status: 'evaluated',
+      feedbackText: 'Tumpak at napakalinaw ng paliwanag.',
+    }),
+  });
+  assert.equal(evalCorrect.status, 200);
+
+  const evalIncorrect = await admClient.json(`/api/admin/responses/${sub2.data.id}/evaluate`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      score: 55,
+      isCorrect: false,
+      status: 'evaluated',
+      feedbackText: 'Kailangan pang dagdagan ng tiyak na halimbawa.',
+    }),
+  });
+  assert.equal(evalIncorrect.status, 200);
+
+  // 4. Student navigates away & returns to Start Speaking -> previous session moves to history with counts & Correct/Incorrect verdicts
+  const start2 = await stuClient.json<{
+    session: { id: number };
+    question: { id: number };
+    sessionsHistory: Array<{
+      id: number;
+      started_at: string;
+      answered_count: number;
+      correct_count: number;
+      incorrect_count: number;
+      responses: Array<{ id: number; is_correct: number | null; feedback_text: string }>;
+    }>;
+    overallStats: {
+      totalSessions: number;
+      totalAnswered: number;
+      totalCorrect: number;
+      totalIncorrect: number;
+    };
+  }>('/api/student/speaking-sessions/start', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  assert.equal(start2.status, 200);
+  assert.notEqual(start2.data.session.id, sess1Id);
+  assert.equal(start2.data.sessionsHistory.length, 1);
+  assert.equal(start2.data.sessionsHistory[0].answered_count, 2);
+  assert.equal(start2.data.sessionsHistory[0].correct_count, 1);
+  assert.equal(start2.data.sessionsHistory[0].incorrect_count, 1);
+  assert.ok(start2.data.sessionsHistory[0].started_at);
+  assert.equal(start2.data.overallStats.totalAnswered, 2);
+  assert.equal(start2.data.overallStats.totalCorrect, 1);
+  assert.equal(start2.data.overallStats.totalIncorrect, 1);
+
+  const r1Hist = start2.data.sessionsHistory[0].responses.find((r) => r.id === sub1.data.id);
+  const r2Hist = start2.data.sessionsHistory[0].responses.find((r) => r.id === sub2.data.id);
+  assert.equal(r1Hist?.is_correct, 1);
+  assert.match(r1Hist?.feedback_text ?? '', /Tumpak/);
+  assert.equal(r2Hist?.is_correct, 0);
+  assert.match(r2Hist?.feedback_text ?? '', /halimbawa/);
+
+  // Clean up test student
+  await admClient.json(`/api/admin/students/${regRes.data.user.id}`, { method: 'DELETE' });
+});

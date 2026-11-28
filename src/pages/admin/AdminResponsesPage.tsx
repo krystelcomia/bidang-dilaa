@@ -6,6 +6,7 @@ import {
   apiFetch,
   formatDateTime,
   formatDuration,
+  getCorrectnessMeta,
   getResponseStatusMeta,
 } from '../../lib/api';
 import type { QuestionCategory, VoiceResponseItem } from '../../lib/types';
@@ -153,6 +154,7 @@ export function AdminResponsesPage({
               ) : (
                 responses.map((r) => {
                   const meta = getResponseStatusMeta(r.status);
+                  const correctnessMeta = getCorrectnessMeta(r.is_correct);
                   return (
                     <tr key={r.id} className="hover:bg-blue-50/30 transition">
                       <td className="py-3.5 px-5">
@@ -175,11 +177,20 @@ export function AdminResponsesPage({
                         {formatDateTime(r.submitted_at)}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full border text-xs font-semibold ${meta.classes}`}
-                        >
-                          {meta.label}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full border text-xs font-semibold ${meta.classes}`}
+                          >
+                            {meta.label}
+                          </span>
+                          {correctnessMeta.state !== 'pending' && (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${correctnessMeta.classes}`}
+                            >
+                              {correctnessMeta.label}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 font-bold text-blue-700">
                         {r.score !== null ? `${r.score}/100` : '—'}

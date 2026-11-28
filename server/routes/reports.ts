@@ -52,6 +52,7 @@ async function queryFilteredReportData(filters: ReportFilters) {
        t.final_transcript,
        t.word_count,
        e.score,
+       e.is_correct,
        e.rating_label,
        e.status AS evaluation_status,
        e.evaluated_at,

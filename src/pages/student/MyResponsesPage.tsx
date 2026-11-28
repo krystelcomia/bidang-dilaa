@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Award, FileAudio, MessageSquare, Mic, RotateCcw } from 'lucide-react';
+import { Award, CheckCircle2, FileAudio, MessageSquare, Mic, RotateCcw, XCircle } from 'lucide-react';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { DashboardLayout } from '../../components/Layout';
 import {
   apiFetch,
   formatDateTime,
   formatDuration,
+  getCorrectnessMeta,
   getDifficultyBadgeClasses,
   getResponseStatusMeta,
 } from '../../lib/api';
@@ -90,7 +91,21 @@ export function MyResponsesPage() {
                     </h3>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(resp.is_correct === 1 || resp.is_correct === 0) && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border text-xs font-bold ${
+                          getCorrectnessMeta(resp.is_correct).classes
+                        }`}
+                      >
+                        {resp.is_correct === 1 ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                        <span>{getCorrectnessMeta(resp.is_correct).label}</span>
+                      </span>
+                    )}
                     <span
                       className={`px-3 py-1 rounded-full border text-xs font-bold ${statusMeta.classes}`}
                     >

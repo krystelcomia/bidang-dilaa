@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Clock, FileText, History } from 'lucide-react';
 import { DashboardLayout } from '../../components/Layout';
-import { apiFetch, formatDateTime, formatDuration, getResponseStatusMeta } from '../../lib/api';
+import { apiFetch, formatDateTime, formatDuration, getCorrectnessMeta, getResponseStatusMeta } from '../../lib/api';
 
 interface HistoryData {
   summary: {
@@ -23,6 +23,7 @@ interface HistoryData {
     question_title: string;
     category_name: string;
     score: number | null;
+    is_correct?: number | null;
     rating_label: string | null;
     evaluation_status: string;
   }>;
@@ -125,6 +126,15 @@ export function ActivityHistoryPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      {(item.is_correct === 1 || item.is_correct === 0) && (
+                        <span
+                          className={`px-2.5 py-1 rounded-full border text-xs font-bold ${
+                            getCorrectnessMeta(item.is_correct).classes
+                          }`}
+                        >
+                          {getCorrectnessMeta(item.is_correct).label}
+                        </span>
+                      )}
                       {item.score !== null && (
                         <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
                           {item.score}/100

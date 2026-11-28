@@ -8,6 +8,7 @@ import {
   Languages,
   Save,
   User,
+  XCircle,
 } from 'lucide-react';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { DashboardLayout } from '../../components/Layout';
@@ -16,6 +17,7 @@ import {
   ApiError,
   formatDateTime,
   formatDuration,
+  getCorrectnessMeta,
   getDifficultyBadgeClasses,
   getResponseStatusMeta,
 } from '../../lib/api';
@@ -32,6 +34,7 @@ export function AdminResponseDetailPage() {
 
   const [criteriaScores, setCriteriaScores] = useState<Record<string, number>>({});
   const [totalScore, setTotalScore] = useState<string>('');
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [ratingLabel, setRatingLabel] = useState<string>('');
   const [evalStatus, setEvalStatus] = useState<'pending' | 'evaluated' | 'needs_revision'>(
     'evaluated'
@@ -81,6 +84,13 @@ export function AdminResponseDetailPage() {
         }
 
         setRatingLabel(res.response.rating_label || '');
+        setIsCorrect(
+          res.response.is_correct === 1
+            ? true
+            : res.response.is_correct === 0
+              ? false
+              : null
+        );
         setEvalStatus(
           res.response.evaluation_status === 'pending'
             ? 'evaluated'
@@ -116,6 +126,7 @@ export function AdminResponseDetailPage() {
     try {
       const payload = {
         score: totalScore === '' ? null : Number(totalScore),
+        isCorrect,
         criteriaScores,
         ratingLabel,
         status: evalStatus,
@@ -130,6 +141,25 @@ export function AdminResponseDetailPage() {
         navigate(`/admin/responses/${nextPendingId}`);
         return;
       }
+      setResponse((prev) =>
+        prev
+          ? {
+              ...prev,
+              status:
+                evalStatus === 'needs_revision'
+                  ? 'needs_revision'
+                  : evalStatus === 'pending'
+                    ? 'pending_review'
+                    : 'evaluated',
+              evaluation_status: evalStatus,
+              score: payload.score,
+              is_correct: isCorrect === true ? 1 : isCorrect === false ? 0 : null,
+              rating_label: ratingLabel,
+              feedback_text: feedbackText,
+              allow_resubmit: allowResubmit ? 1 : 0,
+            }
+          : prev
+      );
       setMsg({ type: 'ok', text: res.message });
     } catch (err) {
       setMsg({
@@ -196,11 +226,22 @@ export function AdminResponseDetailPage() {
                   </span>
                 </div>
                 {statusMeta && (
-                  <span
-                    className={`px-3 py-1 rounded-full border text-xs font-bold ${statusMeta.classes}`}
-                  >
-                    {statusMeta.label}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {response.is_correct !== null && response.is_correct !== undefined && (
+                      <span
+                        className={`px-3 py-1 rounded-full border text-xs font-bold ${
+                          getCorrectnessMeta(response.is_correct).classes
+                        }`}
+                      >
+                        {getCorrectnessMeta(response.is_correct).label}
+                      </span>
+                    )}
+                    <span
+                      className={`px-3 py-1 rounded-full border text-xs font-bold ${statusMeta.classes}`}
+                    >
+                      {statusMeta.label}
+                    </span>
+                  </div>
                 )}
               </div>
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -323,6 +364,49 @@ export function AdminResponseDetailPage() {
                   {msg.text}
                 </div>
               )}
+
+              {/* Correct / Incorrect Verdict Selector */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+                <div className="text-xs font-bold text-slate-800">
+                  Hatol sa Sagot (Tama o Mali)
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Piliin kung tama o mali ang sagot ng mag-aaral upang maipadala agad sa kanyang
+                  account at kasaysayan.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCorrect(true);
+                      if (evalStatus === 'pending') setEvalStatus('evaluated');
+                    }}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      isCorrect === true
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                        : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Tama (Correct)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCorrect(false);
+                      if (evalStatus === 'pending') setEvalStatus('evaluated');
+                    }}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      isCorrect === false
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                        : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
+                    }`}
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Mali (Incorrect)</span>
+                  </button>
+                </div>
+              </div>
 
               {/* Configurable Criteria Inputs */}
               <div className="space-y-3.5">

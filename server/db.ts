@@ -161,11 +161,21 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       UNIQUE(student_user_id, question_id)
     );
 
+    CREATE TABLE IF NOT EXISTS speaking_sessions (
+      id SERIAL PRIMARY KEY,
+      student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'ended')),
+      started_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+      ended_at TEXT,
+      last_activity_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+    );
+
     CREATE TABLE IF NOT EXISTS voice_responses (
       id SERIAL PRIMARY KEY,
       student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
       assignment_id INTEGER REFERENCES student_question_assignments(id) ON DELETE SET NULL,
+      speaking_session_id INTEGER REFERENCES speaking_sessions(id) ON DELETE SET NULL,
       attempt_number INTEGER NOT NULL DEFAULT 1,
       duration_seconds DOUBLE PRECISION NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'pending_review' CHECK(status IN ('pending_review', 'evaluated', 'needs_revision')),
@@ -207,6 +217,7 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       response_id INTEGER NOT NULL UNIQUE REFERENCES voice_responses(id) ON DELETE CASCADE,
       evaluator_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       score DOUBLE PRECISION,
+      is_correct INTEGER,
       rating_label TEXT DEFAULT '',
       criteria_scores_json TEXT NOT NULL DEFAULT '{}',
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'evaluated', 'needs_revision')),
@@ -268,12 +279,16 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
     );
 
     ALTER TABLE questions ADD COLUMN IF NOT EXISTS target_grade_level TEXT DEFAULT '';
+    ALTER TABLE voice_responses ADD COLUMN IF NOT EXISTS speaking_session_id INTEGER REFERENCES speaking_sessions(id) ON DELETE SET NULL;
+    ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS is_correct INTEGER;
 
     CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_questions_status_pub ON questions(status, is_published);
     CREATE INDEX IF NOT EXISTS idx_assignments_student ON student_question_assignments(student_user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_speaking_sessions_student ON speaking_sessions(student_user_id, status, started_at);
     CREATE INDEX IF NOT EXISTS idx_responses_student ON voice_responses(student_user_id, submitted_at);
+    CREATE INDEX IF NOT EXISTS idx_responses_session ON voice_responses(speaking_session_id);
     CREATE INDEX IF NOT EXISTS idx_responses_question ON voice_responses(question_id);
     CREATE INDEX IF NOT EXISTS idx_responses_status ON voice_responses(status);
     CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_user_id, is_read, created_at);
@@ -362,11 +377,21 @@ function applySqliteSchema(db: NodeSqliteDb): void {
       UNIQUE(student_user_id, question_id)
     );
 
+    CREATE TABLE IF NOT EXISTS speaking_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'ended')),
+      started_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+      ended_at TEXT,
+      last_activity_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    );
+
     CREATE TABLE IF NOT EXISTS voice_responses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
       assignment_id INTEGER REFERENCES student_question_assignments(id) ON DELETE SET NULL,
+      speaking_session_id INTEGER REFERENCES speaking_sessions(id) ON DELETE SET NULL,
       attempt_number INTEGER NOT NULL DEFAULT 1,
       duration_seconds REAL NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'pending_review' CHECK(status IN ('pending_review', 'evaluated', 'needs_revision')),
@@ -401,6 +426,7 @@ function applySqliteSchema(db: NodeSqliteDb): void {
       response_id INTEGER NOT NULL UNIQUE REFERENCES voice_responses(id) ON DELETE CASCADE,
       evaluator_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       score REAL,
+      is_correct INTEGER,
       rating_label TEXT DEFAULT '',
       criteria_scores_json TEXT NOT NULL DEFAULT '{}',
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'evaluated', 'needs_revision')),
@@ -465,6 +491,7 @@ function applySqliteSchema(db: NodeSqliteDb): void {
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_questions_status_pub ON questions(status, is_published);
     CREATE INDEX IF NOT EXISTS idx_assignments_student ON student_question_assignments(student_user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_speaking_sessions_student ON speaking_sessions(student_user_id, status, started_at);
     CREATE INDEX IF NOT EXISTS idx_responses_student ON voice_responses(student_user_id, submitted_at);
     CREATE INDEX IF NOT EXISTS idx_responses_question ON voice_responses(question_id);
     CREATE INDEX IF NOT EXISTS idx_responses_status ON voice_responses(status);
@@ -477,6 +504,18 @@ function applySqliteSchema(db: NodeSqliteDb): void {
   if (!qCols.some((c) => c.name === 'target_grade_level')) {
     db.exec("ALTER TABLE questions ADD COLUMN target_grade_level TEXT DEFAULT '';");
   }
+
+  const vrCols = db.prepare("PRAGMA table_info('voice_responses')").all() as Array<{ name?: string }>;
+  if (!vrCols.some((c) => c.name === 'speaking_session_id')) {
+    db.exec('ALTER TABLE voice_responses ADD COLUMN speaking_session_id INTEGER REFERENCES speaking_sessions(id) ON DELETE SET NULL;');
+  }
+
+  const evalCols = db.prepare("PRAGMA table_info('evaluations')").all() as Array<{ name?: string }>;
+  if (!evalCols.some((c) => c.name === 'is_correct')) {
+    db.exec('ALTER TABLE evaluations ADD COLUMN is_correct INTEGER;');
+  }
+
+  db.exec('CREATE INDEX IF NOT EXISTS idx_responses_session ON voice_responses(speaking_session_id);');
 }
 
 let cachedClient: DbClient | null = null;

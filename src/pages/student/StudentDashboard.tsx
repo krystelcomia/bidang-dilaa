@@ -20,6 +20,7 @@ import {
   apiFetch,
   formatDateTime,
   formatDuration,
+  getCorrectnessMeta,
   getDifficultyBadgeClasses,
   getDifficultyLabel,
   getResponseStatusMeta,
@@ -221,11 +222,7 @@ export function StudentDashboard() {
             </div>
 
             <Link
-              to={
-                data?.assignedQuestion
-                  ? `/student/speak/${data.assignedQuestion.id}`
-                  : '/student/speak'
-              }
+              to="/student/speak"
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 font-bold text-[12.5px] shadow-md hover:bg-blue-50 transition"
             >
               <Mic className="w-4 h-4" />
@@ -484,9 +481,15 @@ export function StudentDashboard() {
                           </div>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${statusMeta.classes}`}
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shrink-0 ${
+                            resp.is_correct === 1 || resp.is_correct === 0
+                              ? getCorrectnessMeta(resp.is_correct).classes
+                              : statusMeta.classes
+                          }`}
                         >
-                          {statusMeta.label}
+                          {resp.is_correct === 1 || resp.is_correct === 0
+                            ? getCorrectnessMeta(resp.is_correct).label
+                            : statusMeta.label}
                         </span>
                       </div>
                       {resp.score !== null && (

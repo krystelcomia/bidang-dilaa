@@ -986,6 +986,7 @@ router.get('/responses', async (req, res) => {
        t.word_count,
        t.was_edited,
        e.score,
+       e.is_correct,
        e.rating_label,
        e.status AS evaluation_status,
        e.evaluated_at,
@@ -1021,7 +1022,14 @@ router.get('/responses', async (req, res) => {
     return true;
   });
 
-  res.json({ responses: filtered });
+  res.json({
+    responses: filtered.map((r) => ({
+      ...r,
+      score: r.score !== null && r.score !== undefined ? Number(r.score) : null,
+      is_correct:
+        r.is_correct !== null && r.is_correct !== undefined ? Number(r.is_correct) : null,
+    })),
+  });
 });
 
 router.get('/responses/:id', async (req, res) => {
@@ -1029,12 +1037,13 @@ router.get('/responses/:id', async (req, res) => {
   const db = await getDb();
   const settings = await getSystemSettings();
 
-  const response = await db.get(
+  const response = await db.get<Record<string, unknown>>(
     `SELECT
        vr.id,
        vr.student_user_id,
        vr.question_id,
        vr.assignment_id,
+       vr.speaking_session_id,
        vr.attempt_number,
        vr.duration_seconds,
        vr.status,
@@ -1060,6 +1069,7 @@ router.get('/responses/:id', async (req, res) => {
        t.was_edited,
        e.id AS evaluation_id,
        e.score,
+       e.is_correct,
        e.rating_label,
        e.criteria_scores_json,
        e.status AS evaluation_status,
@@ -1093,7 +1103,15 @@ router.get('/responses/:id', async (req, res) => {
   );
 
   res.json({
-    response,
+    response: {
+      ...response,
+      score:
+        response.score !== null && response.score !== undefined ? Number(response.score) : null,
+      is_correct:
+        response.is_correct !== null && response.is_correct !== undefined
+          ? Number(response.is_correct)
+          : null,
+    },
     evaluationCriteria: settings.evaluation_criteria,
     nextPendingId: nextPending?.id ?? null,
   });
@@ -1101,7 +1119,8 @@ router.get('/responses/:id', async (req, res) => {
 
 router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
   const responseId = Number(req.params.id);
-  const { score, criteriaScores, ratingLabel, status, feedbackText, allowResubmit } = req.body ?? {};
+  const { score, isCorrect, criteriaScores, ratingLabel, status, feedbackText, allowResubmit } =
+    req.body ?? {};
 
   const db = await getDb();
   const existing = await db.get<{
@@ -1120,6 +1139,13 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
   if (!existing) {
     res.status(404).json({ error: 'Hindi nahanap ang tugon.' });
     return;
+  }
+
+  let isCorrectInt: number | null = null;
+  if (isCorrect === true || isCorrect === 1 || isCorrect === 'correct') {
+    isCorrectInt = 1;
+  } else if (isCorrect === false || isCorrect === 0 || isCorrect === 'incorrect') {
+    isCorrectInt = 0;
   }
 
   const evalStatus =
@@ -1156,11 +1182,12 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
     await tx.run('UPDATE voice_responses SET status = ? WHERE id = ?', responseStatus, responseId);
 
     const evalRow = await tx.get<{ id: number }>(
-      `INSERT INTO evaluations (response_id, evaluator_user_id, score, rating_label, criteria_scores_json, status, evaluated_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO evaluations (response_id, evaluator_user_id, score, is_correct, rating_label, criteria_scores_json, status, evaluated_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(response_id) DO UPDATE SET
          evaluator_user_id = ?,
          score = ?,
+         is_correct = ?,
          rating_label = ?,
          criteria_scores_json = ?,
          status = ?,
@@ -1170,6 +1197,7 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
       responseId,
       req.user!.id,
       numericScore,
+      isCorrectInt,
       derivedRating,
       criteriaJson,
       evalStatus,
@@ -1177,6 +1205,7 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
       now,
       req.user!.id,
       numericScore,
+      isCorrectInt,
       derivedRating,
       criteriaJson,
       evalStatus,
@@ -1220,13 +1249,16 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
     );
   });
 
+  const verdictLabel =
+    isCorrectInt === 1 ? 'Tama (Correct)' : isCorrectInt === 0 ? 'Mali (Incorrect)' : null;
+
   await createNotification({
     recipientUserId: existing.student_user_id,
     type: 'evaluation_completed',
     title: 'Nasuri na ang Iyong Sagot',
     message: `Nasuri na ng Admin ang iyong tugon sa "${existing.question_title}"${
-      numericScore !== null ? ` (Marka: ${numericScore}/100)` : ''
-    }.`,
+      verdictLabel ? ` — Hatol: ${verdictLabel}` : ''
+    }${numericScore !== null ? ` (Marka: ${numericScore}/100)` : ''}.`,
     relatedEntityType: 'response',
     relatedEntityId: responseId,
   });
@@ -1237,7 +1269,12 @@ router.put('/responses/:id/evaluate', async (req: AuthRequest, res) => {
     action: 'response_evaluated',
     entityType: 'voice_response',
     entityId: responseId,
-    details: { score: numericScore, status: evalStatus, allowResubmit: Boolean(allowResubmit) },
+    details: {
+      score: numericScore,
+      isCorrect: isCorrectInt === 1 ? true : isCorrectInt === 0 ? false : null,
+      status: evalStatus,
+      allowResubmit: Boolean(allowResubmit),
+    },
     ipAddress: getClientIp(req),
   });
 

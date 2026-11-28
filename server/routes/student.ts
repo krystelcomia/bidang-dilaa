@@ -70,7 +70,8 @@ async function getStudentGradeContext(
 
 async function pickAndAssignRandomQuestion(
   studentUserId: number,
-  excludeQuestionId?: number
+  excludeQuestionId?: number,
+  allowCycle = false
 ): Promise<Record<string, unknown> | null> {
   const db = await getDb();
   const { gradeTier } = await getStudentGradeContext(db, studentUserId);
@@ -94,7 +95,7 @@ async function pickAndAssignRandomQuestion(
        JOIN questions q ON q.id = sqa.question_id
        JOIN question_categories qc ON qc.id = q.category_id
        WHERE sqa.student_user_id = ?
-         AND sqa.status IN ('pending', 'in_progress')
+         AND (sqa.status IN ('pending', 'in_progress') OR sqa.allow_resubmit = 1)
          AND q.status = 'active'
          AND q.is_published = 1
          AND q.id != ?
@@ -118,7 +119,7 @@ async function pickAndAssignRandomQuestion(
        JOIN questions q ON q.id = sqa.question_id
        JOIN question_categories qc ON qc.id = q.category_id
        WHERE sqa.student_user_id = ?
-         AND sqa.status IN ('pending', 'in_progress')
+         AND (sqa.status IN ('pending', 'in_progress') OR sqa.allow_resubmit = 1)
          AND q.status = 'active'
          AND q.is_published = 1
        ORDER BY sqa.assigned_at DESC
@@ -130,7 +131,38 @@ async function pickAndAssignRandomQuestion(
 
   const settings = await getSystemSettings();
   if (settings.question_assignment_mode !== 'random') {
-    return existing ?? null;
+    if (existing) return existing;
+    if (excludeQuestionId) {
+      return (
+        (await db.get<Record<string, unknown>>(
+          `SELECT
+             sqa.id AS assignment_id,
+             sqa.assignment_mode,
+             sqa.status AS assignment_status,
+             sqa.allow_resubmit,
+             q.id,
+             q.title,
+             q.content,
+             q.difficulty,
+             q.target_grade_level,
+             q.prep_seconds,
+             q.created_at,
+             qc.id AS category_id,
+             qc.name AS category_name
+           FROM student_question_assignments sqa
+           JOIN questions q ON q.id = sqa.question_id
+           JOIN question_categories qc ON qc.id = q.category_id
+           WHERE sqa.student_user_id = ?
+             AND (sqa.status IN ('pending', 'in_progress') OR sqa.allow_resubmit = 1)
+             AND q.status = 'active'
+             AND q.is_published = 1
+           ORDER BY sqa.assigned_at DESC
+           LIMIT 1`,
+          studentUserId
+        )) ?? null
+      );
+    }
+    return null;
   }
 
   // Keep existing assignment unless a better grade-matched random prompt is available
@@ -198,9 +230,74 @@ async function pickAndAssignRandomQuestion(
          RANDOM()
        LIMIT 1`;
 
-  const candidate = excludeQuestionId
+  let candidate = excludeQuestionId
     ? await db.get<Record<string, unknown>>(candidateSql, excludeQuestionId, studentUserId, gradeTier)
     : await db.get<Record<string, unknown>>(candidateSql, studentUserId, gradeTier);
+
+  // Continuous speaking mode: cycle published questions even after all unique ones are answered once
+  if (!candidate && allowCycle) {
+    if (excludeQuestionId) {
+      candidate = await db.get<Record<string, unknown>>(
+        `SELECT
+           q.id,
+           q.title,
+           q.content,
+           q.difficulty,
+           q.target_grade_level,
+           q.prep_seconds,
+           q.created_at,
+           qc.id AS category_id,
+           qc.name AS category_name
+         FROM questions q
+         JOIN question_categories qc ON qc.id = q.category_id
+         WHERE q.status = 'active'
+           AND q.is_published = 1
+           AND q.id != ?
+         ORDER BY
+           (SELECT COUNT(*) FROM voice_responses vr WHERE vr.student_user_id = ? AND vr.question_id = q.id) ASC,
+           CASE
+             WHEN q.target_grade_level = ? THEN 0
+             WHEN q.target_grade_level IN ('', 'Pangkalahatan') THEN 1
+             ELSE 2
+           END,
+           RANDOM()
+         LIMIT 1`,
+        excludeQuestionId,
+        studentUserId,
+        gradeTier
+      );
+    }
+
+    if (!candidate) {
+      candidate = await db.get<Record<string, unknown>>(
+        `SELECT
+           q.id,
+           q.title,
+           q.content,
+           q.difficulty,
+           q.target_grade_level,
+           q.prep_seconds,
+           q.created_at,
+           qc.id AS category_id,
+           qc.name AS category_name
+         FROM questions q
+         JOIN question_categories qc ON qc.id = q.category_id
+         WHERE q.status = 'active'
+           AND q.is_published = 1
+         ORDER BY
+           (SELECT COUNT(*) FROM voice_responses vr WHERE vr.student_user_id = ? AND vr.question_id = q.id) ASC,
+           CASE
+             WHEN q.target_grade_level = ? THEN 0
+             WHEN q.target_grade_level IN ('', 'Pangkalahatan') THEN 1
+             ELSE 2
+           END,
+           RANDOM()
+         LIMIT 1`,
+        studentUserId,
+        gradeTier
+      );
+    }
+  }
 
   if (!candidate) {
     return existing ?? null;
@@ -252,6 +349,186 @@ async function pickAndAssignRandomQuestion(
   );
 
   return assigned ?? null;
+}
+
+const STUDENT_RESPONSE_SELECT = `
+  SELECT
+    vr.id,
+    vr.student_user_id,
+    vr.question_id,
+    vr.speaking_session_id,
+    vr.attempt_number,
+    vr.duration_seconds,
+    vr.status,
+    vr.submitted_at,
+    q.title AS question_title,
+    q.content AS question_content,
+    q.difficulty,
+    qc.name AS category_name,
+    afr.mime_type,
+    afr.file_size_bytes,
+    t.raw_transcript,
+    t.final_transcript,
+    t.language_code,
+    t.recognition_method,
+    t.word_count,
+    t.was_edited,
+    e.score,
+    e.is_correct,
+    e.rating_label,
+    e.criteria_scores_json,
+    e.status AS evaluation_status,
+    e.evaluated_at,
+    af.feedback_text,
+    COALESCE(sqa.allow_resubmit, 0) AS allow_resubmit
+  FROM voice_responses vr
+  JOIN questions q ON q.id = vr.question_id
+  JOIN question_categories qc ON qc.id = q.category_id
+  LEFT JOIN audio_file_references afr ON afr.response_id = vr.id
+  LEFT JOIN transcriptions t ON t.response_id = vr.id
+  LEFT JOIN evaluations e ON e.response_id = vr.id
+  LEFT JOIN admin_feedback af ON af.response_id = vr.id
+  LEFT JOIN student_question_assignments sqa ON sqa.id = vr.assignment_id
+`;
+
+function normalizeStudentResponseRow(row: Record<string, unknown>) {
+  return {
+    ...row,
+    id: Number(row.id),
+    student_user_id: Number(row.student_user_id ?? 0),
+    question_id: Number(row.question_id),
+    speaking_session_id:
+      row.speaking_session_id !== null && row.speaking_session_id !== undefined
+        ? Number(row.speaking_session_id)
+        : null,
+    attempt_number: Number(row.attempt_number ?? 1),
+    duration_seconds: Number(row.duration_seconds ?? 0),
+    word_count: Number(row.word_count ?? 0),
+    was_edited: Number(row.was_edited ?? 0),
+    allow_resubmit: Number(row.allow_resubmit ?? 0),
+    score: row.score !== null && row.score !== undefined ? Number(row.score) : null,
+    is_correct:
+      row.is_correct !== null && row.is_correct !== undefined ? Number(row.is_correct) : null,
+    submitted_at: String(row.submitted_at ?? ''),
+  };
+}
+
+async function getStudentSpeakingBundle(
+  db: Awaited<ReturnType<typeof getDb>>,
+  userId: number,
+  activeSessionId?: number | null
+) {
+  const sessionRows = await db.all<{
+    id: number;
+    student_user_id: number;
+    status: 'active' | 'ended';
+    started_at: string;
+    ended_at: string | null;
+    last_activity_at: string;
+  }>(
+    `SELECT id, student_user_id, status, started_at, ended_at, last_activity_at
+     FROM speaking_sessions
+     WHERE student_user_id = ?
+     ORDER BY started_at DESC, id DESC`,
+    userId
+  );
+
+  const rawResponses = await db.all<Record<string, unknown>>(
+    `${STUDENT_RESPONSE_SELECT}
+     WHERE vr.student_user_id = ?
+     ORDER BY vr.submitted_at DESC, vr.id DESC`,
+    userId
+  );
+  const allResponses = rawResponses.map(normalizeStudentResponseRow);
+
+  const bySessionId = new Map<number, typeof allResponses>();
+  const legacyResponses: typeof allResponses = [];
+  for (const resp of allResponses) {
+    if (resp.speaking_session_id) {
+      const list = bySessionId.get(resp.speaking_session_id) ?? [];
+      list.push(resp);
+      bySessionId.set(resp.speaking_session_id, list);
+    } else {
+      legacyResponses.push(resp);
+    }
+  }
+
+  const buildSummary = (
+    sessionRow: {
+      id: number;
+      student_user_id: number;
+      status: 'active' | 'ended';
+      started_at: string;
+      ended_at: string | null;
+      last_activity_at: string;
+    },
+    resps: typeof allResponses
+  ) => ({
+    id: Number(sessionRow.id),
+    student_user_id: Number(sessionRow.student_user_id),
+    status: sessionRow.status,
+    started_at: sessionRow.started_at,
+    ended_at: sessionRow.ended_at,
+    last_activity_at: sessionRow.last_activity_at,
+    answered_count: resps.length,
+    correct_count: resps.filter((r) => r.is_correct === 1).length,
+    incorrect_count: resps.filter((r) => r.is_correct === 0).length,
+    pending_count: resps.filter((r) => r.is_correct !== 1 && r.is_correct !== 0).length,
+    responses: resps,
+  });
+
+  const resolvedActiveRow = activeSessionId
+    ? sessionRows.find((s) => Number(s.id) === Number(activeSessionId)) ?? null
+    : sessionRows.find((s) => s.status === 'active') ?? null;
+  const resolvedActiveId = resolvedActiveRow ? Number(resolvedActiveRow.id) : null;
+  const currentResponses = resolvedActiveId ? bySessionId.get(resolvedActiveId) ?? [] : [];
+
+  const sessionsHistory = sessionRows
+    .filter((s) => {
+      const sid = Number(s.id);
+      if (resolvedActiveId && sid === resolvedActiveId) return false;
+      return (bySessionId.get(sid)?.length ?? 0) > 0;
+    })
+    .map((s) => buildSummary(s, bySessionId.get(Number(s.id)) ?? []));
+
+  if (legacyResponses.length > 0) {
+    sessionsHistory.push(
+      buildSummary(
+        {
+          id: 0,
+          student_user_id: userId,
+          status: 'ended',
+          started_at: legacyResponses[legacyResponses.length - 1].submitted_at as string,
+          ended_at: legacyResponses[0].submitted_at as string,
+          last_activity_at: legacyResponses[0].submitted_at as string,
+        },
+        legacyResponses
+      )
+    );
+  }
+
+  const totalSessions = sessionsHistory.length + (currentResponses.length > 0 ? 1 : 0);
+  const totalAnswered = allResponses.length;
+  const totalCorrect = allResponses.filter((r) => r.is_correct === 1).length;
+  const totalIncorrect = allResponses.filter((r) => r.is_correct === 0).length;
+  const totalPending = allResponses.filter(
+    (r) => r.is_correct !== 1 && r.is_correct !== 0
+  ).length;
+
+  return {
+    activeSession: resolvedActiveRow
+      ? buildSummary(resolvedActiveRow, currentResponses)
+      : null,
+    currentResponses,
+    sessionsHistory,
+    overallStats: {
+      totalSessions,
+      totalAnswered,
+      totalCorrect,
+      totalIncorrect,
+      totalPending,
+    },
+  };
 }
 
 router.get('/dashboard', async (req: AuthRequest, res) => {
@@ -317,7 +594,7 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
 
   const assignedQuestion = await pickAndAssignRandomQuestion(userId);
 
-  const recentResponses = await db.all(
+  const recentResponsesRaw = await db.all<Record<string, unknown>>(
     `SELECT
        vr.id,
        vr.question_id,
@@ -329,6 +606,7 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
        qc.name AS category_name,
        t.final_transcript,
        e.score,
+       e.is_correct,
        e.rating_label,
        e.status AS evaluation_status
      FROM voice_responses vr
@@ -341,6 +619,11 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
      LIMIT 5`,
     userId
   );
+  const recentResponses = recentResponsesRaw.map((r) => ({
+    ...r,
+    score: r.score !== null && r.score !== undefined ? Number(r.score) : null,
+    is_correct: r.is_correct !== null && r.is_correct !== undefined ? Number(r.is_correct) : null,
+  }));
 
   const unreadNotifications = Number(
     (
@@ -382,8 +665,162 @@ router.post('/questions/next-random', async (req: AuthRequest, res) => {
     return;
   }
   const currentId = Number(req.body?.excludeQuestionId) || undefined;
-  const nextQuestion = await pickAndAssignRandomQuestion(userId, currentId);
+  const allowCycle = Boolean(req.body?.continuous);
+  const nextQuestion = await pickAndAssignRandomQuestion(userId, currentId, allowCycle);
   res.json({ assignedQuestion: nextQuestion });
+});
+
+async function startOrRotateSpeakingSession(
+  db: Awaited<ReturnType<typeof getDb>>,
+  userId: number,
+  options?: { initialQuestionId?: number }
+) {
+  const now = nowIso();
+  const activeSessions = await db.all<{ id: number; cnt: number | string }>(
+    `SELECT ss.id, COUNT(vr.id) AS cnt
+     FROM speaking_sessions ss
+     LEFT JOIN voice_responses vr ON vr.speaking_session_id = ss.id
+     WHERE ss.student_user_id = ? AND ss.status = 'active'
+     GROUP BY ss.id
+     ORDER BY ss.started_at DESC, ss.id DESC`,
+    userId
+  );
+
+  let sessionId: number | null = null;
+  for (const s of activeSessions) {
+    const sid = Number(s.id);
+    if (Number(s.cnt ?? 0) > 0) {
+      await db.run(
+        "UPDATE speaking_sessions SET status = 'ended', ended_at = last_activity_at WHERE id = ?",
+        sid
+      );
+    } else if (sessionId === null) {
+      sessionId = sid;
+      await db.run(
+        'UPDATE speaking_sessions SET started_at = ?, last_activity_at = ? WHERE id = ?',
+        now,
+        now,
+        sid
+      );
+    } else {
+      await db.run('DELETE FROM speaking_sessions WHERE id = ?', sid);
+    }
+  }
+
+  if (sessionId === null) {
+    const inserted = await db.get<{ id: number }>(
+      `INSERT INTO speaking_sessions (student_user_id, status, started_at, last_activity_at)
+       VALUES (?, 'active', ?, ?)
+       RETURNING id`,
+      userId,
+      now,
+      now
+    );
+    sessionId = Number(inserted!.id);
+  }
+
+  const settings = await getSystemSettings();
+  let question: Record<string, unknown> | null = null;
+  if (options?.initialQuestionId) {
+    const requested = await db.get<Record<string, unknown>>(
+      `SELECT
+         sqa.id AS assignment_id,
+         sqa.assignment_mode,
+         sqa.status AS assignment_status,
+         sqa.allow_resubmit,
+         q.id,
+         q.title,
+         q.content,
+         q.difficulty,
+         q.target_grade_level,
+         q.prep_seconds,
+         q.created_at,
+         qc.id AS category_id,
+         qc.name AS category_name
+       FROM questions q
+       JOIN question_categories qc ON qc.id = q.category_id
+       LEFT JOIN student_question_assignments sqa
+         ON sqa.question_id = q.id AND sqa.student_user_id = ?
+       WHERE q.id = ? AND q.status = 'active' AND q.is_published = 1`,
+      userId,
+      options.initialQuestionId
+    );
+    if (requested) {
+      const canUse =
+        settings.question_assignment_mode === 'random' || Boolean(requested.assignment_id);
+      if (canUse) {
+        question = requested;
+      }
+    }
+  }
+
+  if (!question) {
+    question = await pickAndAssignRandomQuestion(userId, undefined, true);
+  }
+
+  const bundle = await getStudentSpeakingBundle(db, userId, sessionId);
+  return {
+    assignmentMode: settings.question_assignment_mode,
+    session: bundle.activeSession,
+    question,
+    currentResponses: bundle.currentResponses,
+    sessionsHistory: bundle.sessionsHistory,
+    overallStats: bundle.overallStats,
+    settings: {
+      defaultPrepSeconds: settings.default_prep_seconds,
+      allowTranscriptEditBeforeSubmit: settings.allow_transcript_edit_before_submit,
+    },
+  };
+}
+
+router.post('/speaking-sessions/start', async (req: AuthRequest, res) => {
+  const userId = req.user!.id;
+  const db = await getDb();
+  const rawQid = Number(req.body?.initialQuestionId);
+  const payload = await startOrRotateSpeakingSession(db, userId, {
+    initialQuestionId: Number.isInteger(rawQid) && rawQid > 0 ? rawQid : undefined,
+  });
+  res.json(payload);
+});
+
+router.get('/speaking-sessions/history', async (req: AuthRequest, res) => {
+  const userId = req.user!.id;
+  const db = await getDb();
+  const qSessionId = Number(req.query.sessionId);
+  const bundle = await getStudentSpeakingBundle(
+    db,
+    userId,
+    Number.isInteger(qSessionId) && qSessionId > 0 ? qSessionId : undefined
+  );
+  res.json(bundle);
+});
+
+router.post('/speaking-sessions/:id/finish', async (req: AuthRequest, res) => {
+  const userId = req.user!.id;
+  const sessionId = Number(req.params.id);
+  const db = await getDb();
+  if (Number.isInteger(sessionId) && sessionId > 0) {
+    const owned = await db.get<{ id: number }>(
+      'SELECT id FROM speaking_sessions WHERE id = ? AND student_user_id = ?',
+      sessionId,
+      userId
+    );
+    if (owned) {
+      const countRow = await db.get<{ cnt: number | string }>(
+        'SELECT COUNT(*) AS cnt FROM voice_responses WHERE speaking_session_id = ?',
+        sessionId
+      );
+      if (Number(countRow?.cnt ?? 0) > 0) {
+        await db.run(
+          "UPDATE speaking_sessions SET status = 'ended', ended_at = ? WHERE id = ?",
+          nowIso(),
+          sessionId
+        );
+      }
+    }
+  }
+  const payload = await startOrRotateSpeakingSession(db, userId);
+  res.json(payload);
 });
 
 router.get('/questions', async (req: AuthRequest, res) => {
@@ -589,6 +1026,13 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
       ? req.body.recognitionMethod.trim()
       : 'web_speech_fil_ph';
   const wasEdited = req.body?.wasEdited === 'true' || req.body?.wasEdited === true ? 1 : 0;
+  const rawSpeakingSessionId = Number(req.body?.speakingSessionId);
+  const speakingSessionIdInput =
+    Number.isInteger(rawSpeakingSessionId) && rawSpeakingSessionId > 0
+      ? rawSpeakingSessionId
+      : null;
+  const continuousFlag =
+    req.body?.continuous === 'true' || req.body?.continuous === true;
 
   if (!file || file.size === 0) {
     res.status(400).json({ error: 'Kinakailangan ang na-record na boses bago magsumite.' });
@@ -606,6 +1050,18 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
 
   const db = await getDb();
   const settings = await getSystemSettings();
+
+  let validSessionId: number | null = null;
+  if (speakingSessionIdInput) {
+    const sess = await db.get<{ id: number }>(
+      'SELECT id FROM speaking_sessions WHERE id = ? AND student_user_id = ?',
+      speakingSessionIdInput,
+      userId
+    );
+    if (sess) {
+      validSessionId = Number(sess.id);
+    }
+  }
 
   const question = await db.get<{ id: number; title: string }>(
     "SELECT id, title FROM questions WHERE id = ? AND status = 'active' AND is_published = 1",
@@ -638,7 +1094,14 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
     )?.cnt ?? 0
   );
 
-  if (existingAttempts > 0 && (!assignment || Number(assignment.allow_resubmit) !== 1)) {
+  const allowContinuousRandomAttempt =
+    continuousFlag && validSessionId !== null && settings.question_assignment_mode === 'random';
+
+  if (
+    existingAttempts > 0 &&
+    !allowContinuousRandomAttempt &&
+    (!assignment || Number(assignment.allow_resubmit) !== 1)
+  ) {
     res.status(409).json({
       error:
         'Nakapagsumite ka na ng sagot para sa tanong na ito. Maaari lamang magsumite muli kung pinahintulutan ng Admin.',
@@ -687,16 +1150,25 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
       }
 
       const respRow = await tx.get<{ id: number }>(
-        `INSERT INTO voice_responses (student_user_id, question_id, assignment_id, attempt_number, duration_seconds, status, submitted_at)
-         VALUES (?, ?, ?, ?, ?, 'pending_review', ?)
+        `INSERT INTO voice_responses (student_user_id, question_id, assignment_id, speaking_session_id, attempt_number, duration_seconds, status, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'pending_review', ?)
          RETURNING id`,
         userId,
         questionId,
         assignmentId,
+        validSessionId,
         existingAttempts + 1,
         durationSeconds,
         now
       );
+
+      if (validSessionId) {
+        await tx.run(
+          "UPDATE speaking_sessions SET last_activity_at = ?, status = 'active', ended_at = NULL WHERE id = ?",
+          now,
+          validSessionId
+        );
+      }
 
       const newRespId = Number(respRow!.id);
 
@@ -764,9 +1236,20 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
     ipAddress: getClientIp(req),
   });
 
+  const createdRow = await db.get<Record<string, unknown>>(
+    `${STUDENT_RESPONSE_SELECT} WHERE vr.id = ? AND vr.student_user_id = ?`,
+    responseId,
+    userId
+  );
+  const nextQuestion = validSessionId
+    ? await pickAndAssignRandomQuestion(userId, questionId, true)
+    : null;
+
   res.status(201).json({
     id: responseId,
     message: 'Matagumpay na naisumite ang iyong sagot at voice recording!',
+    response: createdRow ? normalizeStudentResponseRow(createdRow) : null,
+    nextQuestion,
   });
 });
 
@@ -774,47 +1257,14 @@ router.get('/responses', async (req: AuthRequest, res) => {
   const userId = req.user!.id;
   const db = await getDb();
 
-  const responses = await db.all(
-    `SELECT
-       vr.id,
-       vr.question_id,
-       vr.attempt_number,
-       vr.duration_seconds,
-       vr.status,
-       vr.submitted_at,
-       q.title AS question_title,
-       q.content AS question_content,
-       q.difficulty,
-       qc.name AS category_name,
-       afr.mime_type,
-       afr.file_size_bytes,
-       t.raw_transcript,
-       t.final_transcript,
-       t.language_code,
-       t.recognition_method,
-       t.word_count,
-       t.was_edited,
-       e.score,
-       e.rating_label,
-       e.criteria_scores_json,
-       e.status AS evaluation_status,
-       e.evaluated_at,
-       af.feedback_text,
-       COALESCE(sqa.allow_resubmit, 0) AS allow_resubmit
-     FROM voice_responses vr
-     JOIN questions q ON q.id = vr.question_id
-     JOIN question_categories qc ON qc.id = q.category_id
-     LEFT JOIN audio_file_references afr ON afr.response_id = vr.id
-     LEFT JOIN transcriptions t ON t.response_id = vr.id
-     LEFT JOIN evaluations e ON e.response_id = vr.id
-     LEFT JOIN admin_feedback af ON af.response_id = vr.id
-     LEFT JOIN student_question_assignments sqa ON sqa.id = vr.assignment_id
+  const rows = await db.all<Record<string, unknown>>(
+    `${STUDENT_RESPONSE_SELECT}
      WHERE vr.student_user_id = ?
-     ORDER BY vr.submitted_at DESC`,
+     ORDER BY vr.submitted_at DESC, vr.id DESC`,
     userId
   );
 
-  res.json({ responses });
+  res.json({ responses: rows.map(normalizeStudentResponseRow) });
 });
 
 router.get('/responses/:id', async (req: AuthRequest, res) => {
@@ -822,47 +1272,18 @@ router.get('/responses/:id', async (req: AuthRequest, res) => {
   const responseId = Number(req.params.id);
   const db = await getDb();
 
-  const response = await db.get(
-    `SELECT
-       vr.*,
-       q.title AS question_title,
-       q.content AS question_content,
-       q.difficulty,
-       qc.name AS category_name,
-       afr.mime_type,
-       afr.file_size_bytes,
-       t.raw_transcript,
-       t.final_transcript,
-       t.language_code,
-       t.recognition_method,
-       t.word_count,
-       t.was_edited,
-       e.score,
-       e.rating_label,
-       e.criteria_scores_json,
-       e.status AS evaluation_status,
-       e.evaluated_at,
-       af.feedback_text,
-       COALESCE(sqa.allow_resubmit, 0) AS allow_resubmit
-     FROM voice_responses vr
-     JOIN questions q ON q.id = vr.question_id
-     JOIN question_categories qc ON qc.id = q.category_id
-     LEFT JOIN audio_file_references afr ON afr.response_id = vr.id
-     LEFT JOIN transcriptions t ON t.response_id = vr.id
-     LEFT JOIN evaluations e ON e.response_id = vr.id
-     LEFT JOIN admin_feedback af ON af.response_id = vr.id
-     LEFT JOIN student_question_assignments sqa ON sqa.id = vr.assignment_id
-     WHERE vr.id = ? AND vr.student_user_id = ?`,
+  const row = await db.get<Record<string, unknown>>(
+    `${STUDENT_RESPONSE_SELECT} WHERE vr.id = ? AND vr.student_user_id = ?`,
     responseId,
     userId
   );
 
-  if (!response) {
+  if (!row) {
     res.status(404).json({ error: 'Hindi nahanap ang tugon.' });
     return;
   }
 
-  res.json({ response });
+  res.json({ response: normalizeStudentResponseRow(row) });
 });
 
 router.get('/history', async (req: AuthRequest, res) => {
@@ -922,7 +1343,7 @@ router.get('/history', async (req: AuthRequest, res) => {
     userId
   );
 
-  const timeline = await db.all(
+  const rawTimeline = await db.all<Record<string, unknown>>(
     `SELECT
        vr.id,
        vr.submitted_at,
@@ -931,6 +1352,7 @@ router.get('/history', async (req: AuthRequest, res) => {
        q.title AS question_title,
        qc.name AS category_name,
        e.score,
+       e.is_correct,
        e.rating_label,
        e.status AS evaluation_status,
        e.evaluated_at
@@ -942,6 +1364,12 @@ router.get('/history', async (req: AuthRequest, res) => {
      ORDER BY vr.submitted_at DESC`,
     userId
   );
+  const timeline = rawTimeline.map((item) => ({
+    ...item,
+    score: item.score !== null && item.score !== undefined ? Number(item.score) : null,
+    is_correct:
+      item.is_correct !== null && item.is_correct !== undefined ? Number(item.is_correct) : null,
+  }));
 
   res.json({ summary, categoryBreakdown, logs, timeline });
 });

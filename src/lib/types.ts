@@ -60,6 +60,7 @@ export interface VoiceResponseItem {
   id: number;
   student_user_id?: number;
   question_id: number;
+  speaking_session_id?: number | null;
   attempt_number: number;
   duration_seconds: number;
   status: 'pending_review' | 'evaluated' | 'needs_revision';
@@ -83,12 +84,35 @@ export interface VoiceResponseItem {
   word_count: number;
   was_edited: number;
   score: number | null;
+  is_correct?: number | null;
   rating_label: string | null;
   criteria_scores_json: string;
   evaluation_status: 'pending' | 'evaluated' | 'needs_revision';
   evaluated_at: string | null;
   feedback_text: string | null;
   allow_resubmit?: number;
+}
+
+export interface SpeakingSessionHistoryItem {
+  id: number;
+  student_user_id: number;
+  status: 'active' | 'ended';
+  started_at: string;
+  ended_at: string | null;
+  last_activity_at: string;
+  answered_count: number;
+  correct_count: number;
+  incorrect_count: number;
+  pending_count: number;
+  responses: VoiceResponseItem[];
+}
+
+export interface SpeakingSessionOverallStats {
+  totalSessions: number;
+  totalAnswered: number;
+  totalCorrect: number;
+  totalIncorrect: number;
+  totalPending: number;
 }
 
 export interface NotificationItem {
