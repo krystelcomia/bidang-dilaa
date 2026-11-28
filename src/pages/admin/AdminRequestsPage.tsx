@@ -92,16 +92,6 @@ export function AdminRequestsPage() {
       pageTitle="Mensahe / Kahilingan"
       pageSubtitle="Suriin ang mga katanungan, ulat, at kahilingan mula sa mga mag-aaral"
     >
-      <div className="mb-5">
-        <h2 className="font-display text-[20px] sm:text-[22px] font-extrabold text-slate-900">
-          Mga Mensahe at Kahilingan ng Mag-aaral
-        </h2>
-        <p className="text-[12.5px] text-slate-500 mt-0.5">
-          Piliin lamang ang <strong className="text-emerald-700">Approve</strong> o{' '}
-          <strong className="text-rose-700">Reject</strong> para sa bawat mensahe mula sa mag-aaral.
-        </p>
-      </div>
-
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">

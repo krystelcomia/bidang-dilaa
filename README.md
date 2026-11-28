@@ -12,9 +12,9 @@ A web-based Filipino (Tagalog) Voice Response and Speaking Assessment Platform f
 
 1. Configure environment variables in `.env` (see [.env.example](.env.example)):
    - `PORT` (default: `3000`)
-   - `ADMIN_EMAIL` (default: `admin@bidangdila.edu.ph`)
+   - `ADMIN_EMAIL` (default: `admin@bidangdila.ph`)
    - `ADMIN_USERNAME` (default: `admin`)
-   - `ADMIN_PASSWORD` (default: `Admin@BidangDila2026!`)
+   - `ADMIN_PASSWORD` (default: `BidangDilaAdmin#2026`)
 2. Install dependencies:
    ```bash
    npm install

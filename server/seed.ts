@@ -266,16 +266,18 @@ export async function initDatabase(): Promise<void> {
     const db = await getDb();
 
     // 1. Seed configured Admin account
-    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@bidangdila.edu.ph').trim().toLowerCase();
+    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@bidangdila.ph').trim().toLowerCase();
     const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@BidangDila2026!';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'BidangDilaAdmin#2026';
     const adminFullName = (process.env.ADMIN_FULL_NAME || 'Tagapangasiwa ng Bidang-Dila').trim();
 
-    let adminRow = await db.get<{ id: number }>("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    let adminRow = await db.get<{ id: number; email: string }>(
+      "SELECT id, email FROM users WHERE role = 'admin' LIMIT 1"
+    );
 
     if (!adminRow) {
       const existingCollision = await db.get<{ id: number }>(
-        'SELECT id FROM users WHERE email = ? OR username = ?',
+        'SELECT id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ?',
         adminEmail,
         adminUsername
       );
@@ -291,8 +293,25 @@ export async function initDatabase(): Promise<void> {
           adminFullName
         );
         if (inserted) {
-          adminRow = { id: Number(inserted.id) };
+          adminRow = { id: Number(inserted.id), email: adminEmail };
         }
+      }
+    } else if (
+      adminRow.email.trim().toLowerCase() === 'admin@bidangdila.edu.ph' &&
+      adminEmail !== 'admin@bidangdila.edu.ph'
+    ) {
+      const emailCollision = await db.get<{ id: number }>(
+        'SELECT id FROM users WHERE LOWER(email) = ? AND id != ?',
+        adminEmail,
+        Number(adminRow.id)
+      );
+      if (!emailCollision) {
+        await db.run(
+          "UPDATE users SET email = ?, password_hash = ?, status = 'active' WHERE id = ?",
+          adminEmail,
+          hashPassword(adminPassword),
+          Number(adminRow.id)
+        );
       }
     }
 

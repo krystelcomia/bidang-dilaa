@@ -132,17 +132,6 @@ export function StudentRequestsPage() {
       pageTitle="Mensahe / Kahilingan"
       pageSubtitle="Magpadala ng katanungan, ulat ng problema, o kahilingan sa tagapangasiwa"
     >
-      <div className="mb-5">
-        <h2 className="font-display text-[20px] sm:text-[22px] font-extrabold text-slate-900">
-          Mensahe at Kahilingan sa Admin
-        </h2>
-        <p className="text-[12.5px] text-slate-500 mt-0.5">
-          Magtanong, mag-ulat ng teknikal na problema, o magsumite ng kahilingan. Ang tugon mula sa
-          tagapangasiwa ay desisyong <strong className="text-emerald-700">Approved</strong> o{' '}
-          <strong className="text-rose-700">Rejected</strong> lamang.
-        </p>
-      </div>
-
       <div className="grid lg:grid-cols-12 gap-5 items-start">
         {/* Compose Card */}
         <form

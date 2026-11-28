@@ -6,7 +6,8 @@ import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
 import { createApp } from '../server/app.js';
-import { closeDb } from '../server/db.js';
+import { verifyPassword } from '../server/auth.js';
+import { closeDb, getDb } from '../server/db.js';
 import { initDatabase, resetSeedCache } from '../server/seed.js';
 
 let server: http.Server;
@@ -583,4 +584,34 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   assert.equal(markReadAll.status, 200);
   const logsRes = await admin.json<{ logs: Array<{ action: string }> }>('/api/admin/logs');
   assert.ok(logsRes.data.logs.length > 5);
+});
+
+test('Legacy default admin migrates to admin@bidangdila.ph and logs in cleanly', async () => {
+  const db = await getDb();
+  await db.run("UPDATE users SET email = 'admin@bidangdila.edu.ph' WHERE role = 'admin'");
+
+  delete process.env.ADMIN_EMAIL;
+  delete process.env.ADMIN_USERNAME;
+  delete process.env.ADMIN_PASSWORD;
+  resetSeedCache();
+  await initDatabase();
+
+  const migratedAdmin = await db.get<{ email: string; password_hash: string }>(
+    "SELECT email, password_hash FROM users WHERE role = 'admin' LIMIT 1"
+  );
+  assert.equal(migratedAdmin?.email, 'admin@bidangdila.ph');
+  assert.equal(verifyPassword('BidangDilaAdmin#2026', migratedAdmin?.password_hash ?? ''), true);
+
+  const client = new CookieClient();
+  const loginRes = await client.json<{ user: { role: string; email: string } }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'admin@bidangdila.ph',
+      password: 'BidangDilaAdmin#2026',
+      rememberMe: false,
+    }),
+  });
+  assert.equal(loginRes.status, 200);
+  assert.equal(loginRes.data.user.role, 'admin');
+  assert.equal(loginRes.data.user.email, 'admin@bidangdila.ph');
 });
