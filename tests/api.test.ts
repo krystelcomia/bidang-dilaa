@@ -119,26 +119,57 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   assert.equal(vpathHealthRes.status, 200);
   assert.equal(vpathHealthRes.data.ok, true);
 
-  // 1. Register student 1 -> auto authenticated immediately
-  const regRes = await student1.json<{ user: { id: number; role: string; studentIdNumber: string } }>(
-    '/api/auth/register',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        fullName: 'Juan Dela Cruz',
-        studentId: '2026-0001',
-        email: 'juan@school.edu.ph',
-        username: 'juandc',
-        password: 'Student@2026',
-        confirmPassword: 'Student@2026',
-        gradeLevel: 'Baitang 10',
-        section: 'Rizal',
-      }),
-    }
-  );
+  // 1. Login before account creation is rejected; register student 1 does NOT auto-login
+  const preRegLogin = await student1.json<{ error: string }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'juan@school.edu.ph',
+      password: 'Student@2026',
+    }),
+  });
+  assert.equal(preRegLogin.status, 401);
+
+  const regRes = await student1.json<{
+    requiresLogin: boolean;
+    message: string;
+    user: { id: number; role: string; studentIdNumber: string };
+  }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: 'Juan Dela Cruz',
+      studentId: '2026-0001',
+      email: 'juan@school.edu.ph',
+      username: 'juandc',
+      password: 'Student@2026',
+      confirmPassword: 'Student@2026',
+      gradeLevel: 'Baitang 10',
+      section: 'Rizal',
+    }),
+  });
   assert.equal(regRes.status, 201);
+  assert.equal(regRes.data.requiresLogin, true);
+  assert.ok(regRes.data.message);
   assert.equal(regRes.data.user.role, 'student');
   assert.equal(regRes.data.user.studentIdNumber, '2026-0001');
+
+  // Verify student1 is NOT automatically authenticated after registration
+  const unauthMe = await student1.json<{ user: null }>('/api/auth/me');
+  assert.equal(unauthMe.status, 200);
+  assert.equal(unauthMe.data.user, null);
+  const unauthDash = await student1.json('/api/student/dashboard');
+  assert.equal(unauthDash.status, 401);
+
+  // Student 1 logs in via the login endpoint
+  const loginRes1 = await student1.json<{ user: { id: number; username: string } }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'juan@school.edu.ph',
+      password: 'Student@2026',
+      rememberMe: true,
+    }),
+  });
+  assert.equal(loginRes1.status, 200);
+  assert.equal(loginRes1.data.user.username, 'juandc');
 
   // 2. Duplicate email / username / studentId rejected
   const dupRes = await student2.json<{ error: string }>('/api/auth/register', {
@@ -155,22 +186,37 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   assert.equal(dupRes.status, 409);
 
   // Register student 2 legitimately without username or section (auto-generates unique username)
-  const reg2 = await student2.json<{ user: { id: number; username: string; section: string } }>(
-    '/api/auth/register',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        fullName: 'Maria Santos',
-        studentId: '2026-0002',
-        email: 'maria@school.edu.ph',
-        password: 'Student@2026',
-        confirmPassword: 'Student@2026',
-      }),
-    }
-  );
+  const reg2 = await student2.json<{
+    requiresLogin: boolean;
+    user: { id: number; username: string; section: string };
+  }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: 'Maria Santos',
+      studentId: '2026-0002',
+      email: 'maria@school.edu.ph',
+      password: 'Student@2026',
+      confirmPassword: 'Student@2026',
+    }),
+  });
   assert.equal(reg2.status, 201);
+  assert.equal(reg2.data.requiresLogin, true);
   assert.equal(reg2.data.user.username, 'maria');
   assert.equal(reg2.data.user.section, '');
+
+  // Student 2 also cannot access portal until logging in
+  const stu2BeforeLogin = await student2.json('/api/student/questions');
+  assert.equal(stu2BeforeLogin.status, 401);
+
+  const loginRes2 = await student2.json<{ user: { id: number } }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identifier: 'maria@school.edu.ph',
+      password: 'Student@2026',
+      rememberMe: true,
+    }),
+  });
+  assert.equal(loginRes2.status, 200);
 
   // 3. Session persistence check (/api/auth/me)
   const me1 = await student1.json<{ user: { username: string; role: string } }>('/api/auth/me');

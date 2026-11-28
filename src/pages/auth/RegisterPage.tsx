@@ -78,7 +78,7 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register({
+      const result = await register({
         fullName: fullName.trim(),
         studentId: studentId.trim(),
         email: email.trim(),
@@ -86,7 +86,15 @@ export function RegisterPage() {
         confirmPassword,
         gradeLevel: gradeLevel.trim(),
       });
-      navigate('/student/dashboard', { replace: true });
+      navigate('/login', {
+        replace: true,
+        state: {
+          registeredNotice:
+            result.message ||
+            'Matagumpay na nagawa ang iyong Student Account! Maaari ka nang mag-Log In upang makapasok sa dashboard.',
+          registeredEmail: email.trim(),
+        },
+      });
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -103,7 +111,7 @@ export function RegisterPage() {
       badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
       badgeText="Pagpaparehistro ng Mag-aaral"
       title="Gumawa ng Student Account"
-      subtitle="Gumawa ng account upang makapasok agad sa Student Dashboard."
+      subtitle="Gumawa ng iyong student account, pagkatapos ay mag-log in upang magsimula."
       cardWidthClass="max-w-xl"
       subtitleWidthClass="max-w-lg"
       headerSpacingClass="mb-7"
@@ -353,7 +361,7 @@ export function RegisterPage() {
           disabled={submitting}
           className="w-full mt-1 py-3.5 px-5 rounded-xl bg-brand-gradient text-white font-semibold text-sm shadow-lg shadow-blue-600/25 hover:shadow-blue-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center disabled:opacity-60 cursor-pointer"
         >
-          <span>{submitting ? 'Ginagawa ang Account...' : 'Gumawa ng Account at Magpatuloy'}</span>
+          <span>{submitting ? 'Ginagawa ang Account...' : 'Gumawa ng Account'}</span>
         </button>
       </form>
 

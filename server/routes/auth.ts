@@ -134,13 +134,12 @@ router.post('/register', async (req, res) => {
   const createdUserId = await db.transaction(async (tx) => {
     const userRow = await tx.get<{ id: number }>(
       `INSERT INTO users (email, username, password_hash, role, full_name, status, last_login_at, created_at, updated_at)
-       VALUES (?, ?, ?, 'student', ?, 'active', ?, ?, ?)
+       VALUES (?, ?, ?, 'student', ?, 'active', NULL, ?, ?)
        RETURNING id`,
       cleanEmail,
       cleanUsername,
       passwordHash,
       cleanName,
-      now,
       now,
       now
     );
@@ -161,9 +160,6 @@ router.post('/register', async (req, res) => {
     return newId;
   });
 
-  const { rawToken, maxAgeMs } = await createSessionForUser(createdUserId, true);
-  setSessionCookie(req, res, rawToken, true, maxAgeMs);
-
   await notifyAllAdmins({
     type: 'new_student',
     title: 'Bagong Rehistradong Mag-aaral',
@@ -183,6 +179,9 @@ router.post('/register', async (req, res) => {
   });
 
   res.status(201).json({
+    requiresLogin: true,
+    message:
+      'Matagumpay na nagawa ang iyong Student Account! Maaari ka nang mag-Log In upang makapasok sa dashboard.',
     user: {
       id: createdUserId,
       email: cleanEmail,
@@ -234,7 +233,14 @@ router.post('/login', async (req, res) => {
     cleanIdentifier
   );
 
-  if (!row || !verifyPassword(cleanPassword, String(row.password_hash))) {
+  if (!row) {
+    res.status(401).json({
+      error: 'Walang rehistradong account gamit ang email o username na ito. Gumawa muna ng account bago mag-Log In.',
+    });
+    return;
+  }
+
+  if (!verifyPassword(cleanPassword, String(row.password_hash))) {
     res.status(401).json({ error: 'Maling email/username o password.' });
     return;
   }

@@ -17,7 +17,7 @@ interface AuthContextValue {
     confirmPassword: string;
     gradeLevel?: string;
     section?: string;
-  }) => Promise<User>;
+  }) => Promise<{ user: User; message?: string }>;
   logout: () => Promise<void>;
 }
 
@@ -74,12 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       gradeLevel?: string;
       section?: string;
     }) => {
-      const data = await apiFetch<{ user: User }>('/api/auth/register', {
+      const data = await apiFetch<{ user: User; message?: string }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      setUser(data.user);
-      return data.user;
+      return data;
     },
     []
   );

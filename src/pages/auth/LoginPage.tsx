@@ -1,24 +1,33 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, ShieldCheck, User } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, User } from 'lucide-react';
 import { AuthCardShell } from '../../components/AuthCardShell';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 
+interface LoginLocationState {
+  registeredNotice?: string;
+  registeredEmail?: string;
+}
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeState = (location.state as LoginLocationState | null) ?? null;
 
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(routeState?.registeredEmail ?? '');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(routeState?.registeredNotice ?? null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     if (!identifier.trim() || !password) {
       setError('Pakilagay ang iyong email o username at password.');
       return;
@@ -49,6 +58,16 @@ export function LoginPage() {
       subtitleWidthClass="max-w-lg"
       headerSpacingClass="mb-7"
     >
+      {notice && !error && (
+        <div
+          role="status"
+          className="mb-5 rounded-xl bg-emerald-50/95 border border-emerald-200 px-3.5 py-3 flex items-start gap-2.5 text-left text-xs sm:text-[13px] text-emerald-800 font-medium shadow-2xs animate-fade-up"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span>{notice}</span>
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
