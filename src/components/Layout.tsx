@@ -7,7 +7,6 @@ import {
   BookOpenCheck,
   CheckCircle2,
   ChevronsUpDown,
-  ClipboardList,
   FileAudio,
   History,
   LayoutDashboard,
@@ -33,7 +32,7 @@ interface NavItem {
 export function DashboardLayout({
   children,
   pageTitle,
-  pageSubtitle,
+  pageSubtitle: _pageSubtitle,
   unreadNotifications = 0,
 }: {
   children: React.ReactNode;
@@ -295,64 +294,40 @@ export function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-7 py-3.5">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <header className="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100"
+                className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100"
                 aria-label="Buksan ang menu"
               >
                 <Menu className="w-4 h-4" />
               </button>
-              <div className="min-w-0">
-                <h1 className="font-display text-[18px] sm:text-[21px] font-bold text-slate-900 truncate leading-tight">
-                  {pageTitle}
-                </h1>
-                {pageSubtitle && (
-                  <p className="text-[11px] sm:text-[12.5px] text-slate-500 truncate mt-0.5">
-                    {pageSubtitle}
-                  </p>
-                )}
-              </div>
+              <span className="font-display text-[16px] font-bold text-slate-900 truncate">
+                {pageTitle}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {isAdmin ? (
-                <Link
-                  to="/admin/notifications"
-                  className="relative p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 transition"
-                  title="Mga Abiso"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
-                      {unreadNotifications > 99 ? '99+' : unreadNotifications}
-                    </span>
-                  )}
-                </Link>
-              ) : (
-                <Link
-                  to="/student/speak"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-gradient text-white text-[12.5px] font-semibold shadow-sm shadow-blue-600/20 hover:opacity-95 transition"
-                >
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>Magsalita Ngayon</span>
-                </Link>
-              )}
+            {isAdmin && (
               <Link
-                to={isAdmin ? '/admin/logs' : '/student/history'}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 transition"
+                to="/admin/notifications"
+                className="relative p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 transition shrink-0"
+                title="Mga Abiso"
               >
-                <ClipboardList className="w-3.5 h-3.5" />
-                <span>{isAdmin ? 'Talaan' : 'Kasaysayan'}</span>
+                <Bell className="w-4 h-4" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                  </span>
+                )}
               </Link>
-            </div>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-7 py-5">
+        <main className="flex-1 px-4 sm:px-7 py-5 lg:py-6">
           <div className="max-w-7xl mx-auto animate-fade-up">{children}</div>
         </main>
       </div>

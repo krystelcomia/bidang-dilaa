@@ -9,7 +9,7 @@ export function inferGradeTier(rawGradeLevel: string | null | undefined): GradeT
     return 'SHS';
   }
   if (
-    /kolehiyo|college|unibersidad|university|tertiary|1st\s*y|2nd\s*y|3rd\s*y|4th\s*y|year|yr|\bbs[a-z]{1,6}\b|\bba[a-z]{1,6}\b|bped|btled|educ|nursing|engineering/i.test(
+    /kolehiyo|college|unibersidad|university|tertiary|(?:1st|2nd|3rd|4th)\s*y(?:ear|r)?|\byear\s*[1-5]\b|\bbs[a-z]{1,6}\b|\b(?:ab|ba)\s+[a-z]{2,}\b|\b(?:ab|ba|bped|btled)\b|educ|nursing|engineering/i.test(
       val
     )
   ) {
