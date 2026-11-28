@@ -5,12 +5,14 @@ import {
   BadgeCheck,
   Check,
   CheckCircle2,
+  Circle,
   Eye,
   EyeOff,
   GraduationCap,
   Lock,
   Mail,
   User,
+  X,
 } from 'lucide-react';
 import { AuthCardShell } from '../../components/AuthCardShell';
 import { useAuth } from '../../context/AuthContext';
@@ -67,7 +69,7 @@ export function RegisterPage() {
     }
     if (!checks.length || !checks.upper || !checks.lower || !checks.digit) {
       setError(
-        'Ang password ay dapat may 8+ karakter at may malaking titik, maliit na titik, at numero.'
+        'Hindi pa kumpleto ang mga kailangan sa password. Tingnan ang pulang marka sa ibaba.'
       );
       return;
     }
@@ -103,26 +105,31 @@ export function RegisterPage() {
       badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
       badgeText="Pagpaparehistro ng Mag-aaral"
       title="Gumawa ng Student Account"
-      subtitle="Punan ang mga impormasyon sa ibaba upang masimulan ang iyong mga gawain."
+      subtitle="Gumawa ng account upang makapasok agad sa Student Dashboard."
       cardWidthClass="max-w-xl"
-      subtitleWidthClass="max-w-md"
-      headerSpacingClass="mb-6"
+      subtitleWidthClass="max-w-lg"
+      headerSpacingClass="mb-3.5"
     >
-      {error && (
-        <div
-          role="alert"
-          className="mb-5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium"
-        >
-          {error}
-        </div>
-      )}
+      {/* Fixed-height status/error banner so entering data or triggering errors never resizes the card */}
+      <div
+        role={error ? 'alert' : 'status'}
+        className={`mb-3.5 h-[52px] rounded-xl border px-3.5 flex items-center justify-center text-center text-xs sm:text-[13px] leading-snug transition-colors ${
+          error
+            ? 'bg-rose-50/95 border-rose-200 text-rose-700 font-medium'
+            : 'bg-white/60 border-slate-200/80 text-slate-600'
+        }`}
+      >
+        <span>
+          {error ?? 'Lahat ng field na may (*) ay kinakailangan bago magpatuloy.'}
+        </span>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid sm:grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="grid sm:grid-cols-2 gap-3.5">
           <div>
             <label
               htmlFor="fullName"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Buong Pangalan *
             </label>
@@ -143,7 +150,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="studentId"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Student ID *
             </label>
@@ -161,11 +168,11 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-3.5">
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Email Address *
             </label>
@@ -186,7 +193,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="gradeLevel"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Baitang / Antas <span className="text-slate-500 font-medium">(Opsyonal)</span>
             </label>
@@ -204,11 +211,11 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-3.5">
           <div>
             <label
               htmlFor="reg-password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Password *
             </label>
@@ -237,7 +244,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="confirmPassword"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
             >
               Kumpirmahin ang Password *
             </label>
@@ -268,77 +275,105 @@ export function RegisterPage() {
           </div>
         </div>
 
-        {/* Segmented Password Strength & Checklist */}
-        {password.length > 0 && (
-          <div className="rounded-2xl bg-white/70 border border-slate-200/80 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">Lakas ng Password</span>
-              <span
-                className={`font-bold ${
-                  strength === 4
-                    ? 'text-emerald-700'
-                    : strength >= 2
-                      ? 'text-amber-700'
-                      : 'text-rose-700'
-                }`}
-              >
-                {strengthLabel}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[1, 2, 3, 4].map((bar) => (
-                <div
-                  key={bar}
-                  className={`h-1.5 rounded-full transition-colors ${
-                    strength >= bar
-                      ? strength === 4
-                        ? 'bg-emerald-500'
+        {/* Always-rendered Password Requirements & Match Panel (prevents layout shift while typing) */}
+        <div className="rounded-2xl bg-white/75 border border-slate-200/85 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+            <span className="font-semibold text-slate-700 whitespace-nowrap">
+              {password.length === 0 ? (
+                'Kailangan sa Password'
+              ) : (
+                <>
+                  Lakas:{' '}
+                  <span
+                    className={`font-bold ${
+                      strength === 4
+                        ? 'text-emerald-700'
                         : strength >= 2
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                      : 'bg-slate-200/80'
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-[11px]">
-              {[
-                { ok: checks.length, label: '8+ karakter' },
-                { ok: checks.upper, label: 'Malaking titik' },
-                { ok: checks.lower, label: 'Maliit na titik' },
-                { ok: checks.digit, label: 'Numero' },
-              ].map((item) => (
+                          ? 'text-amber-700'
+                          : 'text-rose-700'
+                    }`}
+                  >
+                    {strengthLabel}
+                  </span>
+                </>
+              )}
+            </span>
+
+            {confirmPassword.length === 0 ? (
+              <span className="text-slate-500 font-medium whitespace-nowrap">
+                Itugma ang password
+              </span>
+            ) : password === confirmPassword ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Magkatugma
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 font-semibold text-rose-700 whitespace-nowrap">
+                <X className="w-3.5 h-3.5 shrink-0" /> Hindi magkatugma
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+            {[1, 2, 3, 4].map((bar) => (
+              <div
+                key={bar}
+                className={`h-1.5 rounded-full transition-colors ${
+                  password.length > 0 && strength >= bar
+                    ? strength === 4
+                      ? 'bg-emerald-500'
+                      : strength >= 2
+                        ? 'bg-amber-500'
+                        : 'bg-rose-500'
+                    : 'bg-slate-200/80'
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 pt-0.5 text-[11px]">
+            {[
+              { ok: checks.length, label: '8+ karakter' },
+              { ok: checks.upper, label: 'Malaking titik' },
+              { ok: checks.lower, label: 'Maliit na titik' },
+              { ok: checks.digit, label: 'Numero' },
+            ].map((item) => {
+              const stateClass = item.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : password.length > 0
+                  ? 'bg-rose-50 border-rose-200 text-rose-700 font-semibold'
+                  : 'bg-white/80 border-slate-200 text-slate-600';
+
+              return (
                 <span
                   key={item.label}
-                  className={`inline-flex items-center gap-1 font-medium ${
-                    item.ok ? 'text-emerald-700' : 'text-slate-500'
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border font-medium transition-colors ${stateClass}`}
                 >
-                  <Check className="w-3 h-3" />
+                  {item.ok ? (
+                    <Check className="w-3 h-3 shrink-0" />
+                  ) : password.length > 0 ? (
+                    <X className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <Circle className="w-2.5 h-2.5 shrink-0" />
+                  )}
                   <span>{item.label}</span>
                 </span>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
-
-        {confirmPassword.length > 0 && password === confirmPassword && (
-          <p className="text-xs text-emerald-700 flex items-center gap-1.5 font-semibold">
-            <CheckCircle2 className="w-4 h-4" /> Magkatugma ang password
-          </p>
-        )}
+        </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full mt-2 py-3.5 px-5 rounded-xl bg-brand-gradient text-white font-semibold text-sm shadow-lg shadow-blue-600/25 hover:shadow-blue-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+          className="w-full py-3 px-5 rounded-xl bg-brand-gradient text-white font-semibold text-sm shadow-lg shadow-blue-600/25 hover:shadow-blue-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
         >
           <span>{submitting ? 'Ginagawa ang Account...' : 'Gumawa ng Account at Magpatuloy'}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
-      <div className="mt-6 pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+      <div className="mt-4 pt-3.5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
         <span className="text-slate-600">Mayroon ka nang Bidang-Dila account?</span>
         <Link
           to="/login"

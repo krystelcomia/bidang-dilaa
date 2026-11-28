@@ -44,21 +44,26 @@ export function LoginPage() {
       badgeIcon={<ShieldCheck className="w-3.5 h-3.5" />}
       badgeText="Portal Access"
       title="Maligayang Pagbabalik!"
-      subtitle="Ilagay ang iyong mga kredensyal upang makapasok sa Bidang-Dila portal."
+      subtitle="Mag-log in upang dumiretso sa Student o Admin Dashboard."
       cardWidthClass="max-w-[460px]"
-      subtitleWidthClass="max-w-sm"
-      headerSpacingClass="mb-7"
+      subtitleWidthClass="max-w-md"
+      headerSpacingClass="mb-4"
     >
-      {error && (
-        <div
-          role="alert"
-          className="mb-5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium"
-        >
-          {error}
-        </div>
-      )}
+      {/* Fixed-height status/error banner so card size never shifts */}
+      <div
+        role={error ? 'alert' : 'status'}
+        className={`mb-4 h-[52px] rounded-xl border px-3.5 flex items-center justify-center text-center text-xs sm:text-[13px] leading-snug transition-colors ${
+          error
+            ? 'bg-rose-50/95 border-rose-200 text-rose-700 font-medium'
+            : 'bg-white/60 border-slate-200/80 text-slate-600'
+        }`}
+      >
+        <span>
+          {error ?? 'Ilagay ang iyong email o username at password.'}
+        </span>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label
             htmlFor="identifier"
