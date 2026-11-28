@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Award,
-  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -25,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { DashboardLayout } from '../../components/Layout';
+import { Modal } from '../../components/Modal';
 import { WaveformVisualizer } from '../../components/WaveformVisualizer';
 import { useTagalogSpeechRecorder } from '../../hooks/useTagalogSpeechRecorder';
 import {
@@ -73,7 +73,7 @@ function ResponseCard({
   const correctness = getCorrectnessMeta(resp.is_correct);
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 space-y-3">
+    <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -206,6 +206,7 @@ export function SpeakingActivityPage() {
   const [swapping, setSwapping] = useState(false);
   const [refreshingHistory, setRefreshingHistory] = useState(false);
   const [finishingSession, setFinishingSession] = useState(false);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [expandedSessionIds, setExpandedSessionIds] = useState<Record<number, boolean>>({});
 
   const [isReviewStep, setIsReviewStep] = useState(false);
@@ -232,12 +233,6 @@ export function SpeakingActivityPage() {
     setCurrentResponses(data.currentResponses);
     setSessionsHistory(data.sessionsHistory);
     setOverallStats(data.overallStats);
-    if (data.sessionsHistory.length > 0) {
-      setExpandedSessionIds((prev) => ({
-        ...prev,
-        [data.sessionsHistory[0].id]: true,
-      }));
-    }
   }, []);
 
   useEffect(() => {
@@ -321,7 +316,13 @@ export function SpeakingActivityPage() {
     }
   }, []);
 
-  // Automatically sync Admin feedback when the student returns focus to this tab
+  // Open on-demand history log modal and pull latest Admin feedback from DB
+  const openHistoryLog = async () => {
+    setHistoryModalOpen(true);
+    await refreshHistoryFromServer();
+  };
+
+  // Sync current session verdicts if tab regains focus
   useEffect(() => {
     const onFocusOrVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -440,7 +441,6 @@ export function SpeakingActivityPage() {
         }));
       }
 
-      // Immediately prepare the next question so the session continues seamlessly
       setIsReviewStep(false);
       setIsEditingTranscript(false);
       setWasTranscriptEdited(false);
@@ -485,7 +485,7 @@ export function SpeakingActivityPage() {
       setInitialCapturedTranscript('');
       recorder.resetRecording();
       setSubmitNotice(
-        'Nai-save ang natapos na sesyon sa iyong kasaysayan sa ibaba. Nakahanda na ang panibagong sesyon!'
+        'Nai-save ang natapos na sesyon sa Kasaysayan ng Pagsasalita. Nakahanda na ang panibagong sesyon!'
       );
     } finally {
       setFinishingSession(false);
@@ -569,26 +569,37 @@ export function SpeakingActivityPage() {
       pageTitle="Simulan ang Pagsasalita"
       pageSubtitle="Tuloy-tuloy na sesyon sa pagsasalita ng wikang Filipino"
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {loading ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-500">
             Inihahanda ang iyong gawain sa pagsasalita...
           </div>
         ) : loadError || !currentQuestion ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto">
-            <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto space-y-4">
+            <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
             <h2 className="font-display text-lg font-bold text-slate-900">
               Walang Magagamit na Tanong
             </h2>
-            <p className="text-sm text-slate-600 mt-1 mb-5">
+            <p className="text-sm text-slate-600">
               {loadError || 'Wala pang magagamit na tanong sa ngayon.'}
             </p>
-            <Link
-              to="/student/questions"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
-            >
-              Pumunta sa Mga Tanong Ko
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Link
+                to="/student/questions"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
+              >
+                Pumunta sa Mga Tanong Ko
+              </Link>
+              <button
+                type="button"
+                data-testid="open-speaking-history-log"
+                onClick={() => void openHistoryLog()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <History className="w-4 h-4 text-blue-600" />
+                <span>Kasaysayan ({sessionsHistory.length})</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-5">
@@ -611,7 +622,7 @@ export function SpeakingActivityPage() {
               </div>
             )}
 
-            {/* Question Card — starts immediately */}
+            {/* Question Card — starts immediately, history stays hidden until accessed */}
             <div className="bg-white rounded-3xl border border-blue-100 shadow-xs p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -628,12 +639,12 @@ export function SpeakingActivityPage() {
                   >
                     {getDifficultyLabel(currentQuestion.difficulty)}
                   </span>
-                </div>
-
-                <div className="flex items-center gap-2.5">
                   <span className="text-xs font-semibold text-slate-500">
                     {currentQuestion.title}
                   </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   {assignmentMode === 'random' && (
                     <button
                       type="button"
@@ -645,6 +656,19 @@ export function SpeakingActivityPage() {
                       <span>Palitan ang Tanong</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    data-testid="open-speaking-history-log"
+                    onClick={() => void openHistoryLog()}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition cursor-pointer"
+                  >
+                    <History className="w-3.5 h-3.5 text-blue-600" />
+                    <span>
+                      Kasaysayan
+                      {overallStats.totalSessions > 0 ? ` (${overallStats.totalSessions})` : ''}
+                    </span>
+                  </button>
                 </div>
               </div>
 
@@ -956,108 +980,91 @@ export function SpeakingActivityPage() {
           </div>
         )}
 
-        {/* Current Session Answers Section — updates immediately on every submission */}
-        <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Mic className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-[16px] font-bold text-slate-900">
-                    Mga Sagot sa Sesyong Ito
-                  </h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
-                    {currentResponses.length} Tanong na Nasagutan
+        {/* Current Session Answers — shown ONLY after the student submits an answer */}
+        {currentResponses.length > 0 && (
+          <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4 animate-fade-up">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-display text-[15.5px] font-bold text-slate-900">
+                  Mga Sagot sa Sesyong Ito
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                  {currentResponses.length} Tanong na Nasagutan
+                </span>
+                {session?.started_at && (
+                  <span className="text-[11.5px] text-slate-500">
+                    • {formatDateTime(session.started_at)}
                   </span>
-                </div>
-                <p className="text-[11.5px] text-slate-500 mt-0.5">
-                  {session?.started_at
-                    ? `Petsa at Oras ng Sesyon: ${formatDateTime(session.started_at)} • Ipinapadala agad sa Admin ang bawat sagot`
-                    : 'Ang bawat sagot na isusumite ay lalabas dito at maipapadala agad sa Admin.'}
-                </p>
+                )}
               </div>
-            </div>
 
-            {currentResponses.length > 0 && (
               <button
                 type="button"
                 onClick={() => void handleFinishSession()}
                 disabled={finishingSession}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition cursor-pointer"
               >
                 {finishingSession ? 'Sine-save...' : 'Tapusin at I-save sa Kasaysayan'}
               </button>
-            )}
-          </div>
-
-          {currentResponses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 py-7 px-4 text-center">
-              <p className="text-[13px] font-semibold text-slate-700">
-                Wala pang naisumiteng sagot sa kasalukuyang sesyon
-              </p>
-              <p className="text-[11.5px] text-slate-500 mt-1">
-                Mag-record sa itaas at isumite ang iyong unang sagot — agad itong lalabas dito
-                kasama ang bilang ng nasagot at kung anong mga tanong ang mga iyon.
-              </p>
             </div>
-          ) : (
-            <>
-              {/* Quick list of what questions were answered in this session */}
-              <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 mb-2">
-                  Mga Tanong na Nasagutan ({currentResponses.length}):
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {[...currentResponses].reverse().map((resp, idx) => (
-                    <span
-                      key={resp.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-[11.5px] font-medium text-slate-800"
-                    >
-                      <strong className="text-blue-700">#{idx + 1}</strong>
-                      <span className="truncate max-w-[260px]">{resp.question_title}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
 
-              <div className="space-y-3.5">
-                {currentResponses.map((resp, idx) => (
-                  <ResponseCard
-                    key={resp.id}
-                    resp={resp}
-                    indexNumber={currentResponses.length - idx}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </section>
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+              <span className="font-semibold text-slate-600">Mga Nasagot na Tanong:</span>
+              {[...currentResponses].reverse().map((resp, idx) => (
+                <span
+                  key={resp.id}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 font-medium text-slate-800"
+                >
+                  <strong className="text-blue-700">#{idx + 1}</strong>
+                  <span className="truncate max-w-[240px]">{resp.question_title}</span>
+                </span>
+              ))}
+            </div>
 
-        {/* Persisted Speaking History Section — accessible upon returning to Start Speaking */}
-        <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <History className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-display text-[16px] font-bold text-slate-900">
-                  Kasaysayan ng Pagsasalita at Hatol ng Admin
-                </h3>
-                <p className="text-[11.5px] text-slate-500">
-                  Nananatiling naka-save ang iyong mga nakaraang sesyon, petsa at oras, bilang ng
-                  tanong, at kung tama o mali ang hatol ng Admin.
-                </p>
-              </div>
+            <div className="space-y-3.5">
+              {currentResponses.map((resp, idx) => (
+                <ResponseCard
+                  key={resp.id}
+                  resp={resp}
+                  indexNumber={currentResponses.length - idx}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* History Log Modal — stays hidden in database and only visible when accessed */}
+      <Modal
+        open={historyModalOpen}
+        onClose={() => setHistoryModalOpen(false)}
+        title="Kasaysayan ng Pagsasalita"
+        subtitle="Talaan ng iyong mga nakaraang sesyon, bilang ng tanong, at hatol ng Admin"
+        maxWidth="max-w-4xl"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+              <span>Sesyon: <strong>{overallStats.totalSessions}</strong></span>
+              <span className="text-slate-300">•</span>
+              <span>Nasagot: <strong className="text-blue-700">{overallStats.totalAnswered}</strong></span>
+              <span className="text-slate-300">•</span>
+              <span>Tamang Sagot: <strong className="text-emerald-700">{overallStats.totalCorrect}</strong></span>
+              <span className="text-slate-300">•</span>
+              <span>Mali: <strong className="text-rose-700">{overallStats.totalIncorrect}</strong></span>
+              {overallStats.totalPending > 0 && (
+                <>
+                  <span className="text-slate-300">•</span>
+                  <span>Nakabinbin: <strong className="text-amber-700">{overallStats.totalPending}</strong></span>
+                </>
+              )}
             </div>
 
             <button
               type="button"
               onClick={() => void refreshHistoryFromServer()}
               disabled={refreshingHistory}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${refreshingHistory ? 'animate-spin' : ''}`}
@@ -1066,87 +1073,42 @@ export function SpeakingActivityPage() {
             </button>
           </div>
 
-          {/* Summary KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                Kabuuang Sesyon
-              </div>
-              <div className="font-display text-2xl font-extrabold text-slate-900 mt-1">
-                {overallStats.totalSessions}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-700">
-                Tanong na Nasagot
-              </div>
-              <div className="font-display text-2xl font-extrabold text-blue-800 mt-1">
-                {overallStats.totalAnswered}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
-                Tamang Sagot (Correct)
-              </div>
-              <div className="font-display text-2xl font-extrabold text-emerald-700 mt-1">
-                {overallStats.totalCorrect}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-rose-50/60 border border-rose-200/80 p-3.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-rose-700">
-                Mali / Naghihintay
-              </div>
-              <div className="font-display text-lg font-extrabold text-slate-900 mt-1.5">
-                <span className="text-rose-700">{overallStats.totalIncorrect} Mali</span>
-                <span className="text-slate-400 mx-1.5">•</span>
-                <span className="text-blue-700">{overallStats.totalPending} Nakabinbin</span>
-              </div>
-            </div>
-          </div>
-
           {sessionsHistory.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 py-8 px-4 text-center">
-              <p className="text-[13px] font-semibold text-slate-700">
-                Wala pang nakaraang sesyon sa kasaysayan
-              </p>
-              <p className="text-[11.5px] text-slate-500 mt-1">
-                Kapag nakapagsumite ka na at bumalik sa pahinang ito, makikita rito ang bawat
-                sesyon kasama ang petsa, oras, dami ng tanong, at tamang sagot.
-              </p>
+            <div className="py-10 text-center text-sm text-slate-500">
+              Wala pang naitalang nakaraang sesyon sa kasaysayan.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden">
               {sessionsHistory.map((histSession) => {
                 const isExpanded = Boolean(expandedSessionIds[histSession.id]);
                 return (
-                  <div
-                    key={histSession.id}
-                    className="rounded-2xl border border-slate-200 overflow-hidden"
-                  >
+                  <div key={histSession.id} className="bg-white">
                     <button
                       type="button"
                       onClick={() => toggleSessionExpanded(histSession.id)}
-                      className="w-full px-4 py-3.5 bg-slate-50/80 hover:bg-blue-50/40 transition flex flex-wrap items-center justify-between gap-3 text-left cursor-pointer"
+                      className="w-full px-4 py-3 hover:bg-slate-50 transition flex flex-wrap items-center justify-between gap-3 text-left cursor-pointer"
                     >
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
-                          <CalendarClock className="w-4 h-4 text-blue-600 shrink-0" />
-                          <span>{formatDateTime(histSession.started_at)}</span>
-                        </div>
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">
-                          {histSession.answered_count} Tanong na Nasagot
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
+                        <span className="font-bold text-slate-900">
+                          {formatDateTime(histSession.started_at)}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                          {histSession.correct_count} Tamang Sagot
+                        <span className="text-slate-600">
+                          Nasagot: <strong className="text-blue-700">{histSession.answered_count}</strong>
+                        </span>
+                        <span className="text-slate-600">
+                          Tamang Sagot:{' '}
+                          <strong className="text-emerald-700">{histSession.correct_count}</strong>
                         </span>
                         {histSession.incorrect_count > 0 && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">
-                            {histSession.incorrect_count} Mali
+                          <span className="text-slate-600">
+                            Mali:{' '}
+                            <strong className="text-rose-700">{histSession.incorrect_count}</strong>
                           </span>
                         )}
                         {histSession.pending_count > 0 && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
-                            {histSession.pending_count} Naghihintay
+                          <span className="text-slate-600">
+                            Nakabinbin:{' '}
+                            <strong className="text-amber-700">{histSession.pending_count}</strong>
                           </span>
                         )}
                       </div>
@@ -1162,15 +1124,15 @@ export function SpeakingActivityPage() {
                     </button>
 
                     {isExpanded && (
-                      <div className="p-4 bg-white border-t border-slate-100 space-y-3">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          Mga Tanong sa Sesyong Ito:
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 pb-1">
+                      <div className="px-4 py-4 bg-slate-50/70 border-t border-slate-100 space-y-3">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="font-bold text-slate-600 uppercase tracking-wider mr-1">
+                            Mga Tanong:
+                          </span>
                           {[...histSession.responses].reverse().map((r, rIdx) => (
                             <span
                               key={r.id}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium"
+                              className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-medium"
                             >
                               #{rIdx + 1}: {r.question_title}
                             </span>
@@ -1190,8 +1152,8 @@ export function SpeakingActivityPage() {
               })}
             </div>
           )}
-        </section>
-      </div>
+        </div>
+      </Modal>
     </DashboardLayout>
   );
 }

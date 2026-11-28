@@ -92,42 +92,6 @@ export function AdminRequestsPage() {
       pageTitle="Mensahe / Kahilingan"
       pageSubtitle="Suriin ang mga katanungan, ulat, at kahilingan mula sa mga mag-aaral"
     >
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
-          <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-            Kabuuang Mensahe
-          </div>
-          <div className="font-display text-[24px] font-extrabold text-slate-900 mt-1">
-            {counts.total}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-amber-200/80 p-4 shadow-xs">
-          <div className="text-[10.5px] font-bold uppercase tracking-wider text-amber-700">
-            Naghihintay ng Desisyon
-          </div>
-          <div className="font-display text-[24px] font-extrabold text-amber-700 mt-1">
-            {counts.pending}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-xs">
-          <div className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
-            Approved
-          </div>
-          <div className="font-display text-[24px] font-extrabold text-emerald-700 mt-1">
-            {counts.approved}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-rose-200/80 p-4 shadow-xs">
-          <div className="text-[10.5px] font-bold uppercase tracking-wider text-rose-700">
-            Rejected
-          </div>
-          <div className="font-display text-[24px] font-extrabold text-rose-700 mt-1">
-            {counts.rejected}
-          </div>
-        </div>
-      </div>
-
       {actionMsg && (
         <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-[12.5px] font-medium text-emerald-800 flex items-center justify-between">
           <span>{actionMsg}</span>
@@ -163,14 +127,14 @@ export function AdminRequestsPage() {
         <div className="flex flex-wrap gap-1.5 text-[11.5px] font-semibold">
           {(
             [
-              { value: '', label: 'Lahat' },
-              { value: 'pending', label: 'Naghihintay' },
-              { value: 'approved', label: 'Approved' },
-              { value: 'rejected', label: 'Rejected' },
+              { value: '', label: `Lahat (${counts.total})` },
+              { value: 'pending', label: `Naghihintay (${counts.pending})` },
+              { value: 'approved', label: `Approved (${counts.approved})` },
+              { value: 'rejected', label: `Rejected (${counts.rejected})` },
             ] as const
           ).map((tab) => (
             <button
-              key={tab.label}
+              key={tab.value}
               type="button"
               onClick={() => setStatusFilter(tab.value)}
               className={`px-3.5 py-1.5 rounded-xl transition cursor-pointer ${

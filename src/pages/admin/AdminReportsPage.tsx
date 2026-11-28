@@ -214,53 +214,50 @@ export function AdminReportsPage() {
         </div>
       </div>
 
-      {/* Report Summary KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-xs font-semibold text-slate-500">Rehistrado / Lumahok</div>
-          <div className="font-display text-2xl font-extrabold text-slate-900 mt-1">
-            {loading
-              ? '—'
-              : `${report?.summary.totalRegisteredStudents ?? 0} / ${
-                  report?.summary.participatingStudents ?? 0
-                }`}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-xs font-semibold text-slate-500">Nalikhang Tanong</div>
-          <div className="font-display text-2xl font-extrabold text-slate-900 mt-1">
-            {loading ? '—' : report?.summary.totalQuestionsCreated ?? 0}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-xs font-semibold text-slate-500">Nasuri / Naghihintay</div>
-          <div className="font-display text-2xl font-extrabold text-slate-900 mt-1">
-            {loading
-              ? '—'
-              : `${report?.summary.evaluatedCount ?? 0} / ${
-                  report?.summary.unevaluatedCount ?? 0
-                }`}
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-xs font-semibold text-slate-500">Karaniwang Marka</div>
-          <div className="font-display text-2xl font-extrabold text-blue-700 mt-1">
-            {loading
-              ? '—'
-              : report?.summary.averageScore !== null &&
-                  report?.summary.averageScore !== undefined
-                ? `${report.summary.averageScore}%`
-                : 'Wala pa'}
-          </div>
-        </div>
-      </div>
-
       {/* Student Activity Summary Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden mb-6">
-        <div className="px-6 py-4 border-b border-slate-100">
+        <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-bold text-slate-900">
             Buod ng Pagganap ng mga Mag-aaral
           </h2>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span>
+              Lumahok:{' '}
+              <strong className="text-slate-900">
+                {loading
+                  ? '—'
+                  : `${report?.summary.participatingStudents ?? 0} / ${report?.summary.totalRegisteredStudents ?? 0}`}
+              </strong>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>
+              Tanong:{' '}
+              <strong className="text-slate-900">
+                {loading ? '—' : report?.summary.totalQuestionsCreated ?? 0}
+              </strong>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>
+              Nasuri / Nakabinbin:{' '}
+              <strong className="text-slate-900">
+                {loading
+                  ? '—'
+                  : `${report?.summary.evaluatedCount ?? 0} / ${report?.summary.unevaluatedCount ?? 0}`}
+              </strong>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>
+              Avg:{' '}
+              <strong className="text-blue-700">
+                {loading
+                  ? '—'
+                  : report?.summary.averageScore !== null &&
+                      report?.summary.averageScore !== undefined
+                    ? `${report.summary.averageScore}%`
+                    : 'Wala pa'}
+              </strong>
+            </span>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">

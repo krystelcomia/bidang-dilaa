@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, CheckCircle2, Clock, FileText, History } from 'lucide-react';
+import { History } from 'lucide-react';
 import { DashboardLayout } from '../../components/Layout';
 import { apiFetch, formatDateTime, formatDuration, getCorrectnessMeta, getResponseStatusMeta } from '../../lib/api';
 
@@ -50,60 +50,22 @@ export function ActivityHistoryPage() {
       pageTitle="Activity History"
       pageSubtitle="Talaan ng iyong mga aktibidad sa pagsasalita at pag-unlad"
     >
-      {/* Metrics Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase mb-2">
-            <span>Kabuuang Gawain</span>
-            <CheckCircle2 className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="font-display text-2xl font-extrabold text-slate-900">
-            {loading ? '—' : data?.summary.total_submissions ?? 0}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase mb-2">
-            <span>Kabuuang Oras ng Pagsasalita</span>
-            <Clock className="w-4 h-4 text-sky-600" />
-          </div>
-          <div className="font-display text-2xl font-extrabold text-slate-900">
-            {loading ? '—' : formatDuration(data?.summary.total_duration_seconds ?? 0)}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase mb-2">
-            <span>Mga Salitang Naitala</span>
-            <FileText className="w-4 h-4 text-indigo-600" />
-          </div>
-          <div className="font-display text-2xl font-extrabold text-slate-900">
-            {loading ? '—' : data?.summary.total_words ?? 0}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase mb-2">
-            <span>Karaniwang Marka</span>
-            <Award className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="font-display text-2xl font-extrabold text-slate-900">
-            {loading
-              ? '—'
-              : data?.summary.average_score !== null && data?.summary.average_score !== undefined
-                ? `${Number(data.summary.average_score).toFixed(1)} / 100`
-                : 'Wala pa'}
-          </div>
-        </div>
-      </div>
-
       <div className="grid lg:grid-cols-12 gap-6">
         {/* Timeline */}
         <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6">
-          <h2 className="font-display text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <History className="w-5 h-5 text-blue-600" />
-            <span>Kasaysayan ng mga Naisumiteng Gawain</span>
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+              <History className="w-5 h-5 text-blue-600" />
+              <span>Kasaysayan ng mga Naisumiteng Gawain</span>
+            </h2>
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600">
+              <span>Gawain: <strong className="text-slate-900">{loading ? '—' : data?.summary.total_submissions ?? 0}</strong></span>
+              <span className="text-slate-300">•</span>
+              <span>Oras: <strong className="text-slate-900">{loading ? '—' : formatDuration(data?.summary.total_duration_seconds ?? 0)}</strong></span>
+              <span className="text-slate-300">•</span>
+              <span>Marka: <strong className="text-blue-700">{loading ? '—' : data?.summary.average_score !== null && data?.summary.average_score !== undefined ? `${Number(data.summary.average_score).toFixed(1)}/100` : 'Wala pa'}</strong></span>
+            </div>
+          </div>
 
           {!data || data.timeline.length === 0 ? (
             <p className="text-sm text-slate-500 py-8 text-center">
