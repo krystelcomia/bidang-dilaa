@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   CheckCircle2,
   Edit2,
   Eye,
@@ -35,6 +36,7 @@ interface StudentRow {
 
 export function AdminStudentsPage() {
   const [students, setStudents] = useState<StudentRow[]>([]);
+  const [storageMode, setStorageMode] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -68,10 +70,11 @@ export function AdminStudentsPage() {
     if (search.trim()) params.set('q', search.trim());
     if (statusFilter) params.set('status', statusFilter);
     try {
-      const res = await apiFetch<{ students: StudentRow[] }>(
+      const res = await apiFetch<{ students: StudentRow[]; storageMode?: string }>(
         `/api/admin/students?${params.toString()}`
       );
       setStudents(res.students);
+      setStorageMode(res.storageMode);
     } finally {
       setLoading(false);
     }
@@ -168,6 +171,23 @@ export function AdminStudentsPage() {
       pageTitle="Student Accounts"
       pageSubtitle="Pamahalaan ang lahat ng rehistradong account ng mga mag-aaral"
     >
+      {storageMode === 'sqlite_ephemeral_tmp' && (
+        <div className="mb-4 rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-[12.5px] text-amber-950 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-bold">
+              Pansamantalang Imbakan Lamang — Walang Nakakonektang Postgres Database
+            </div>
+            <p className="text-amber-900 mt-0.5">
+              Ang kasalukuyang Vercel deployment ay gumagamit ng pansamantalang <code>/tmp</code>{' '}
+              SQLite. Hindi mananatili rito ang mga rehistradong mag-aaral kapag nag-redeploy o
+              lumipat ng serverless instance hangga&apos;t hindi nakakonekta ang{' '}
+              <code>DATABASE_URL</code> (Neon Postgres) sa Vercel.
+            </p>
+          </div>
+        </div>
+      )}
+
       {actionMsg && (
         <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
           <span>{actionMsg}</span>
@@ -238,7 +258,9 @@ export function AdminStudentsPage() {
                     <td className="py-3.5 px-5">
                       <div className="font-semibold text-slate-900">{s.full_name}</div>
                       <div className="text-xs text-slate-500">
-                        {s.email} • @{s.username}
+                        {s.email}
+                        {s.grade_level ? ` • ${s.grade_level}` : ''}
+                        {s.section ? ` (${s.section})` : ''}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">

@@ -183,6 +183,7 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
   );
 
   res.json({
+    storageMode: db.storageMode,
     stats: {
       totalRegisteredStudents,
       totalActiveStudents,
@@ -261,7 +262,7 @@ router.get('/students', async (req, res) => {
     return true;
   });
 
-  res.json({ students: filtered });
+  res.json({ students: filtered, storageMode: db.storageMode });
 });
 
 router.get('/students/:id', async (req, res) => {
@@ -380,17 +381,17 @@ router.patch('/students/:id', async (req: AuthRequest, res) => {
     return;
   }
 
-  if (await db.get('SELECT id FROM users WHERE email = ? AND id != ?', cleanEmail, studentId)) {
+  if (await db.get('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?', cleanEmail, studentId)) {
     res.status(409).json({ error: 'Ginagamit na ang email address na ito.' });
     return;
   }
-  if (await db.get('SELECT id FROM users WHERE username = ? AND id != ?', cleanUsername, studentId)) {
+  if (await db.get('SELECT id FROM users WHERE LOWER(username) = ? AND id != ?', cleanUsername, studentId)) {
     res.status(409).json({ error: 'Ginagamit na ang username na ito.' });
     return;
   }
   if (
     await db.get(
-      'SELECT id FROM student_profiles WHERE student_id_number = ? AND user_id != ?',
+      'SELECT id FROM student_profiles WHERE UPPER(student_id_number) = ? AND user_id != ?',
       cleanStudentNo,
       studentId
     )

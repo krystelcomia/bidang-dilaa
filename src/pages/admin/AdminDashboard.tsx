@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  AlertTriangle,
   ArrowRight,
   Bell,
   BookOpenCheck,
@@ -29,6 +30,7 @@ import { apiFetch, formatDateTime, formatDuration } from '../../lib/api';
 import type { NotificationItem } from '../../lib/types';
 
 interface AdminDashboardData {
+  storageMode?: 'postgres' | 'sqlite_local' | 'sqlite_ephemeral_tmp';
   stats: {
     totalRegisteredStudents: number;
     totalActiveStudents: number;
@@ -156,6 +158,23 @@ export function AdminDashboard() {
       pageSubtitle="Pangkalahatang kontrol at analytics ng Bidang-Dila"
       unreadNotifications={data?.stats.unreadNotifications ?? 0}
     >
+      {data?.storageMode === 'sqlite_ephemeral_tmp' && (
+        <div className="mb-5 rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3.5 text-[12.5px] text-amber-950 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-bold">
+              Babala: Pansamantalang Imbakan (/tmp SQLite) ang Gamit sa Vercel
+            </div>
+            <p className="text-amber-900 mt-0.5 leading-relaxed">
+              Wala pang nakakonektang Postgres database (<code>DATABASE_URL</code>) sa Vercel
+              project na ito. Mawawala ang mga bagong rehistradong mag-aaral at tugon sa tuwing
+              magre-redeploy o magre-restart ang server. Ikonekta ang Neon Postgres sa Vercel
+              Storage upang manatiling permanente ang lahat ng account.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 6 Statistics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-7">
         {statCards.map((c) => {
