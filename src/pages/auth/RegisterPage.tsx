@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   BadgeCheck,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
   GraduationCap,
+  KeyRound,
   Lock,
   Mail,
   User,
@@ -26,8 +28,10 @@ export function RegisterPage() {
   const [gradeLevel, setGradeLevel] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showRecoveryCode, setShowRecoveryCode] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +79,13 @@ export function RegisterPage() {
       setError('Hindi magkatugma ang Password at Confirm Password.');
       return;
     }
+    const cleanCode = recoveryCode.trim();
+    if (cleanCode.length !== 6 || /\s/.test(cleanCode)) {
+      setError(
+        'Kinakailangan ang eksaktong 6-karakter na recovery code (walang puwang) para sa pag-reset ng password.'
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -84,6 +95,7 @@ export function RegisterPage() {
         email: email.trim(),
         password,
         confirmPassword,
+        recoveryCode: cleanCode,
         gradeLevel: gradeLevel.trim(),
       });
       navigate('/login', {
@@ -276,83 +288,142 @@ export function RegisterPage() {
           </div>
         </div>
 
-        {/* Password Requirements & Match Panel (revealed once password entry starts) */}
+        {/* Password Requirements & 6-Character Recovery Code (revealed once a password is entered) */}
         {(password.length > 0 || confirmPassword.length > 0) && (
-          <div className="rounded-2xl bg-white/75 border border-slate-200/85 p-3 space-y-2 animate-fade-up">
-            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-              <span className="font-semibold text-slate-700 whitespace-nowrap">
-                Lakas:{' '}
-                <span
-                  className={`font-bold ${
-                    strength === 4
-                      ? 'text-emerald-700'
-                      : strength >= 2
-                        ? 'text-amber-700'
-                        : 'text-rose-700'
-                  }`}
-                >
-                  {strengthLabel}
-                </span>
-              </span>
-
-              {confirmPassword.length === 0 ? (
-                <span className="text-slate-500 font-medium whitespace-nowrap">
-                  Itugma ang password
-                </span>
-              ) : password === confirmPassword ? (
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 whitespace-nowrap">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Magkatugma
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-semibold text-rose-700 whitespace-nowrap">
-                  <X className="w-3.5 h-3.5 shrink-0" /> Hindi magkatugma
-                </span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
-              {[1, 2, 3, 4].map((bar) => (
-                <div
-                  key={bar}
-                  className={`h-1.5 rounded-full transition-colors ${
-                    strength >= bar
-                      ? strength === 4
-                        ? 'bg-emerald-500'
-                        : strength >= 2
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                      : 'bg-slate-200/80'
-                  }`}
-                />
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 pt-0.5 text-[11px]">
-              {[
-                { ok: checks.length, label: '8+ karakter' },
-                { ok: checks.upper, label: 'Malaking titik' },
-                { ok: checks.lower, label: 'Maliit na titik' },
-                { ok: checks.digit, label: 'Numero' },
-              ].map((item) => {
-                const stateClass = item.ok
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-rose-50 border-rose-200 text-rose-700 font-semibold';
-
-                return (
+          <div className="space-y-3 animate-fade-up">
+            <div className="rounded-2xl bg-white/75 border border-slate-200/85 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                <span className="font-semibold text-slate-700 whitespace-nowrap">
+                  Lakas:{' '}
                   <span
-                    key={item.label}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border font-medium transition-colors ${stateClass}`}
+                    className={`font-bold ${
+                      strength === 4
+                        ? 'text-emerald-700'
+                        : strength >= 2
+                          ? 'text-amber-700'
+                          : 'text-rose-700'
+                    }`}
                   >
-                    {item.ok ? (
-                      <Check className="w-3 h-3 shrink-0" />
-                    ) : (
-                      <X className="w-3 h-3 shrink-0" />
-                    )}
-                    <span>{item.label}</span>
+                    {strengthLabel}
                   </span>
-                );
-              })}
+                </span>
+
+                {confirmPassword.length === 0 ? (
+                  <span className="text-slate-500 font-medium whitespace-nowrap">
+                    Itugma ang password
+                  </span>
+                ) : password === confirmPassword ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 whitespace-nowrap">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Magkatugma
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-semibold text-rose-700 whitespace-nowrap">
+                    <X className="w-3.5 h-3.5 shrink-0" /> Hindi magkatugma
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                {[1, 2, 3, 4].map((bar) => (
+                  <div
+                    key={bar}
+                    className={`h-1.5 rounded-full transition-colors ${
+                      strength >= bar
+                        ? strength === 4
+                          ? 'bg-emerald-500'
+                          : strength >= 2
+                            ? 'bg-amber-500'
+                            : 'bg-rose-500'
+                        : 'bg-slate-200/80'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 pt-0.5 text-[11px]">
+                {[
+                  { ok: checks.length, label: '8+ karakter' },
+                  { ok: checks.upper, label: 'Malaking titik' },
+                  { ok: checks.lower, label: 'Maliit na titik' },
+                  { ok: checks.digit, label: 'Numero' },
+                ].map((item) => {
+                  const stateClass = item.ok
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200 text-rose-700 font-semibold';
+
+                  return (
+                    <span
+                      key={item.label}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border font-medium transition-colors ${stateClass}`}
+                    >
+                      {item.ok ? (
+                        <Check className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <X className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{item.label}</span>
+                    </span>
+                  );
+                })}
+              </div>
             </div>
+
+            {password.length > 0 && (
+              <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3.5 space-y-2.5 animate-fade-up">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="recoveryCode"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-800"
+                  >
+                    6-Karakter na Recovery Code *
+                  </label>
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                      recoveryCode.trim().length === 6 && !/\s/.test(recoveryCode.trim())
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {recoveryCode.trim().length}/6 karakter
+                  </span>
+                </div>
+
+                <div className="relative group">
+                  <KeyRound className="w-4 h-4 text-slate-400 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="recoveryCode"
+                    type={showRecoveryCode ? 'text' : 'password'}
+                    maxLength={6}
+                    value={recoveryCode}
+                    onChange={(e) => setRecoveryCode(e.target.value.replace(/\s/g, '').slice(0, 6))}
+                    placeholder="Hal. Ab12Xy (eksaktong 6 karakter)"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300/80 bg-white text-sm font-mono tracking-wider text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryCode((prev) => !prev)}
+                    aria-label={
+                      showRecoveryCode ? 'Itago ang recovery code' : 'Ipakita ang recovery code'
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    {showRecoveryCode ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] text-amber-900 flex items-start gap-2 leading-snug">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Paalala:</strong> Huwag kalimutan ang iyong 6-karakter na code. Ito
+                    lamang ang tanging paraan na magagamit upang ma-reset ang iyong password.
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

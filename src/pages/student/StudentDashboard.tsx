@@ -356,7 +356,7 @@ export function StudentDashboard() {
                 Kinukuha ang iyong tanong na akma sa iyong antas...
               </div>
             ) : data?.assignedQuestion ? (
-              <div className="rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/60 to-sky-50/80 border border-blue-100 p-5 sm:p-6 relative overflow-hidden">
+              <div className="rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/60 to-sky-50/80 dark:from-slate-800/95 dark:via-slate-800/90 dark:to-blue-950/85 border border-blue-100 dark:border-blue-500/30 p-5 sm:p-6 relative overflow-hidden">
                 <div className="flex flex-wrap items-center gap-2 mb-3.5">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10.5px] font-semibold shadow-xs">
                     <GraduationCap className="w-3 h-3" />

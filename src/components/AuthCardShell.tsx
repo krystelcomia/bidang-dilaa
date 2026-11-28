@@ -36,11 +36,11 @@ export function AuthCardShell({
         {/* Soft white veil so the background photo recedes gently without disappearing */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-white/50 via-white/40 to-white/50 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-b from-white/50 via-white/40 to-white/50 dark:from-slate-950/75 dark:via-slate-950/65 dark:to-slate-950/80 pointer-events-none"
         />
 
         <div
-          className={`relative z-10 w-full min-w-0 ${cardWidthClass} sm:min-h-[580px] flex flex-col justify-center bg-white/70 backdrop-blur-xl rounded-[1.75rem] shadow-[0_20px_55px_-15px_rgba(30,58,138,0.22)] border border-white/85 ring-1 ring-slate-200/40 px-6 py-7 sm:px-10 sm:py-8 animate-fade-up`}
+          className={`relative z-10 w-full min-w-0 ${cardWidthClass} sm:min-h-[580px] flex flex-col justify-center bg-white/70 dark:bg-slate-900/85 backdrop-blur-xl rounded-[1.75rem] shadow-[0_20px_55px_-15px_rgba(30,58,138,0.22)] border border-white/85 dark:border-slate-700/80 ring-1 ring-slate-200/40 dark:ring-slate-700/50 px-6 py-7 sm:px-10 sm:py-8 animate-fade-up`}
         >
           <div className={`${headerSpacingClass} text-center`}>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/75 border border-blue-200/70 backdrop-blur-sm text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-3 shadow-2xs">

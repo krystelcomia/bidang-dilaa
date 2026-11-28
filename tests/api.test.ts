@@ -130,6 +130,20 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   });
   assert.equal(preRegLogin.status, 401);
 
+  // Registration requires exact 6-character recovery code
+  const regNoCode = await student1.json<{ error: string }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: 'Juan Dela Cruz',
+      studentId: '2026-0001',
+      email: 'juan@school.edu.ph',
+      username: 'juandc',
+      password: 'Student@2026',
+      confirmPassword: 'Student@2026',
+    }),
+  });
+  assert.equal(regNoCode.status, 400);
+
   const regRes = await student1.json<{
     requiresLogin: boolean;
     message: string;
@@ -143,6 +157,7 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
       username: 'juandc',
       password: 'Student@2026',
       confirmPassword: 'Student@2026',
+      recoveryCode: 'JnD206',
       gradeLevel: 'Baitang 10',
       section: 'Rizal',
     }),
@@ -182,6 +197,7 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
       username: 'otheruser',
       password: 'Student@2026',
       confirmPassword: 'Student@2026',
+      recoveryCode: 'Dup206',
     }),
   });
   assert.equal(dupRes.status, 409);
@@ -198,6 +214,7 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
       email: 'maria@school.edu.ph',
       password: 'Student@2026',
       confirmPassword: 'Student@2026',
+      recoveryCode: 'MrS206',
     }),
   });
   assert.equal(reg2.status, 201);
@@ -376,14 +393,33 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
   assert.equal(pdfBuf.subarray(0, 5).toString('utf8'), '%PDF-');
 
-  // 11. Forgot Password & Reset Password flow
-  const fpRes = await student1.json<{ devResetUrl?: string }>('/api/auth/forgot-password', {
+  // 11. Recovery Code view in Profile + Forgot Password & Reset Password verification
+  const viewedCodeRes = await student1.json<{ recoveryCode: string }>('/api/student/recovery-code');
+  assert.equal(viewedCodeRes.status, 200);
+  assert.equal(viewedCodeRes.data.recoveryCode, 'JnD206');
+
+  // Inaccurate recovery code must be rejected (401); exact case mismatch also rejected
+  const wrongCodeRes = await student1.json<{ error: string }>('/api/auth/forgot-password', {
     method: 'POST',
-    body: JSON.stringify({ identifier: 'juandc' }),
+    body: JSON.stringify({ identifier: 'juandc', recoveryCode: 'jnd206' }),
   });
+  assert.equal(wrongCodeRes.status, 401);
+
+  const fpRes = await student1.json<{ devResetUrl?: string; resetUrl?: string; verified?: boolean }>(
+    '/api/auth/forgot-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: 'juandc',
+        recoveryCode: viewedCodeRes.data.recoveryCode,
+      }),
+    }
+  );
   assert.equal(fpRes.status, 200);
-  assert.ok(fpRes.data.devResetUrl);
-  const resetToken = new URL('http://localhost' + fpRes.data.devResetUrl!).searchParams.get('token');
+  assert.equal(fpRes.data.verified, true);
+  const resolvedResetUrl = fpRes.data.resetUrl || fpRes.data.devResetUrl;
+  assert.ok(resolvedResetUrl);
+  const resetToken = new URL('http://localhost' + resolvedResetUrl!).searchParams.get('token');
   assert.ok(resetToken);
 
   const rpRes = await student1.json('/api/auth/reset-password', {
@@ -647,6 +683,7 @@ test('Continuous Start Speaking session, history persistence, and Admin Correct/
         email: 'liza@school.edu.ph',
         password: 'Student@2026',
         confirmPassword: 'Student@2026',
+        recoveryCode: 'Liz777',
         gradeLevel: 'Baitang 10',
       }),
     }

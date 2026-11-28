@@ -67,6 +67,7 @@ router.post('/register', async (req, res) => {
     username,
     password,
     confirmPassword,
+    recoveryCode,
     gradeLevel,
     section,
   } = req.body ?? {};
@@ -77,10 +78,18 @@ router.post('/register', async (req, res) => {
   const requestedUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
   const cleanPassword = typeof password === 'string' ? password : '';
   const cleanConfirm = typeof confirmPassword === 'string' ? confirmPassword : '';
+  const cleanRecoveryCode = typeof recoveryCode === 'string' ? recoveryCode.trim() : '';
   const cleanGrade = typeof gradeLevel === 'string' ? gradeLevel.trim() : '';
   const cleanSection = typeof section === 'string' ? section.trim() : '';
 
-  if (!cleanName || !cleanStudentId || !cleanEmail || !cleanPassword || !cleanConfirm) {
+  if (
+    !cleanName ||
+    !cleanStudentId ||
+    !cleanEmail ||
+    !cleanPassword ||
+    !cleanConfirm ||
+    !cleanRecoveryCode
+  ) {
     res.status(400).json({ error: 'Pakipunan ang lahat ng kinakailangang impormasyon.' });
     return;
   }
@@ -105,6 +114,13 @@ router.post('/register', async (req, res) => {
   }
   if (cleanPassword !== cleanConfirm) {
     res.status(400).json({ error: 'Hindi magkatugma ang password at kumpirmasyon.' });
+    return;
+  }
+  if (cleanRecoveryCode.length !== 6 || /\s/.test(cleanRecoveryCode)) {
+    res.status(400).json({
+      error:
+        'Ang recovery code ay dapat may eksaktong 6 na karakter at walang puwang para magamit sa pag-reset ng password.',
+    });
     return;
   }
 
@@ -133,12 +149,13 @@ router.post('/register', async (req, res) => {
 
   const createdUserId = await db.transaction(async (tx) => {
     const userRow = await tx.get<{ id: number }>(
-      `INSERT INTO users (email, username, password_hash, role, full_name, status, last_login_at, created_at, updated_at)
-       VALUES (?, ?, ?, 'student', ?, 'active', NULL, ?, ?)
+      `INSERT INTO users (email, username, password_hash, recovery_code, role, full_name, status, last_login_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'student', ?, 'active', NULL, ?, ?)
        RETURNING id`,
       cleanEmail,
       cleanUsername,
       passwordHash,
+      cleanRecoveryCode,
       cleanName,
       now,
       now
@@ -306,57 +323,88 @@ router.post('/logout', requireAuth, async (req: AuthRequest, res) => {
   res.json({ ok: true });
 });
 
+function safeRecoveryCodeEquals(inputCode: string, storedCode: string): boolean {
+  const a = Buffer.from(inputCode, 'utf8');
+  const b = Buffer.from(storedCode, 'utf8');
+  if (a.length === 0 || a.length !== b.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
+
 router.post('/forgot-password', async (req, res) => {
-  const { identifier } = req.body ?? {};
+  const { identifier, recoveryCode } = req.body ?? {};
   const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
+  const cleanRecoveryCode = typeof recoveryCode === 'string' ? recoveryCode.trim() : '';
+
   if (!cleanIdentifier) {
     res.status(400).json({ error: 'Ilagay ang iyong email address.' });
     return;
   }
+  if (!cleanRecoveryCode || cleanRecoveryCode.length !== 6 || /\s/.test(cleanRecoveryCode)) {
+    res.status(400).json({
+      error: 'Ilagay ang eksaktong 6-karakter na recovery code mula sa paggawa ng iyong account.',
+    });
+    return;
+  }
 
   const db = await getDb();
-  const user = await db.get<{ id: number; email: string; role: string; status: string }>(
-    'SELECT id, email, role, status FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? LIMIT 1',
+  const user = await db.get<{
+    id: number;
+    email: string;
+    role: string;
+    status: string;
+    recovery_code: string;
+  }>(
+    'SELECT id, email, role, status, recovery_code FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? LIMIT 1',
     cleanIdentifier,
     cleanIdentifier
   );
 
-  let devResetUrl: string | undefined;
-
-  if (user && user.status === 'active') {
-    const rawToken = crypto.randomBytes(24).toString('hex');
-    const tokenHash = hashToken(rawToken);
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-
-    await db.run(
-      'DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL',
-      Number(user.id)
-    );
-    await db.run(
-      'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
-      Number(user.id),
-      tokenHash,
-      expiresAt
-    );
-
-    await logActivity({
-      actorUserId: Number(user.id),
-      actorRole: user.role,
-      action: 'password_reset_requested',
-      entityType: 'user',
-      entityId: Number(user.id),
-      ipAddress: getClientIp(req),
+  if (
+    !user ||
+    user.status !== 'active' ||
+    !safeRecoveryCodeEquals(cleanRecoveryCode, String(user.recovery_code || ''))
+  ) {
+    res.status(401).json({
+      error:
+        'Hindi tugma ang email address at 6-karakter na recovery code. Suriin nang mabuti at subukan muli.',
     });
-
-    if (process.env.NODE_ENV !== 'production') {
-      devResetUrl = `/reset-password?token=${rawToken}`;
-    }
+    return;
   }
 
+  const rawToken = crypto.randomBytes(24).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+  await db.run(
+    'DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL',
+    Number(user.id)
+  );
+  await db.run(
+    'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
+    Number(user.id),
+    tokenHash,
+    expiresAt
+  );
+
+  await logActivity({
+    actorUserId: Number(user.id),
+    actorRole: user.role,
+    action: 'password_reset_requested',
+    entityType: 'user',
+    entityId: Number(user.id),
+    ipAddress: getClientIp(req),
+  });
+
+  const resetUrl = `/reset-password?token=${rawToken}`;
   res.json({
+    verified: true,
+    resetToken: rawToken,
+    resetUrl,
+    devResetUrl: resetUrl,
     message:
-      'Kung may nakarehistrong aktibong account na tumutugma sa impormasyong iyan, nakagawa na ng tagubilin para sa pag-reset ng password.',
-    ...(devResetUrl ? { devResetUrl } : {}),
+      'Matagumpay na naberipika ang iyong 6-karakter na recovery code! Maaari ka nang magtakda ng bagong password.',
   });
 });
 

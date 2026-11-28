@@ -70,7 +70,7 @@ export function AudioPlayer({ src, knownDurationSeconds = 0, title }: AudioPlaye
   const maxVal = effectiveDuration > 0 ? effectiveDuration : 1;
 
   return (
-    <div className="rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50/80 via-white to-sky-50/70 p-3.5 shadow-xs">
+    <div className="rounded-xl border border-blue-100 dark:border-slate-700 bg-gradient-to-r from-blue-50/80 via-white to-sky-50/70 dark:from-slate-800/95 dark:via-slate-900 dark:to-slate-800/95 p-3.5 shadow-xs">
       <audio
         ref={audioRef}
         src={src}

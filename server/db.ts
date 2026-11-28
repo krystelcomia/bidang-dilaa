@@ -88,6 +88,7 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       email TEXT NOT NULL UNIQUE,
       username TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      recovery_code TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL CHECK(role IN ('admin', 'student')),
       full_name TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive')),
@@ -278,6 +279,7 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       updated_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code TEXT NOT NULL DEFAULT '';
     ALTER TABLE questions ADD COLUMN IF NOT EXISTS target_grade_level TEXT DEFAULT '';
     ALTER TABLE voice_responses ADD COLUMN IF NOT EXISTS speaking_session_id INTEGER REFERENCES speaking_sessions(id) ON DELETE SET NULL;
     ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS is_correct INTEGER;
@@ -304,6 +306,7 @@ function applySqliteSchema(db: NodeSqliteDb): void {
       email TEXT NOT NULL UNIQUE,
       username TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      recovery_code TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL CHECK(role IN ('admin', 'student')),
       full_name TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive')),
@@ -499,6 +502,11 @@ function applySqliteSchema(db: NodeSqliteDb): void {
     CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at);
     CREATE INDEX IF NOT EXISTS idx_student_requests_student_status ON student_requests(student_user_id, status, created_at);
   `);
+
+  const userCols = db.prepare("PRAGMA table_info('users')").all() as Array<{ name?: string }>;
+  if (!userCols.some((c) => c.name === 'recovery_code')) {
+    db.exec("ALTER TABLE users ADD COLUMN recovery_code TEXT NOT NULL DEFAULT '';");
+  }
 
   const qCols = db.prepare("PRAGMA table_info('questions')").all() as Array<{ name?: string }>;
   if (!qCols.some((c) => c.name === 'target_grade_level')) {

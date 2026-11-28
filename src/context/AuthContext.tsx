@@ -15,6 +15,7 @@ interface AuthContextValue {
     username?: string;
     password: string;
     confirmPassword: string;
+    recoveryCode: string;
     gradeLevel?: string;
     section?: string;
   }) => Promise<{ user: User; message?: string }>;
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username?: string;
       password: string;
       confirmPassword: string;
+      recoveryCode: string;
       gradeLevel?: string;
       section?: string;
     }) => {

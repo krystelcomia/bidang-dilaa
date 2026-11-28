@@ -1404,6 +1404,17 @@ router.patch('/notifications/read-all', async (req: AuthRequest, res) => {
   res.json({ ok: true });
 });
 
+router.get('/recovery-code', async (req: AuthRequest, res) => {
+  const db = await getDb();
+  const row = await db.get<{ recovery_code: string }>(
+    'SELECT recovery_code FROM users WHERE id = ?',
+    req.user!.id
+  );
+  res.json({
+    recoveryCode: String(row?.recovery_code ?? ''),
+  });
+});
+
 router.patch('/profile', async (req: AuthRequest, res) => {
   const userId = req.user!.id;
   const { fullName, email, username, gradeLevel, section, bio, avatarColor } = req.body ?? {};
