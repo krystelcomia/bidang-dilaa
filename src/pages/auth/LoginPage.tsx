@@ -46,19 +46,19 @@ export function LoginPage() {
       title="Maligayang Pagbabalik!"
       subtitle="Mag-log in upang dumiretso sa Student o Admin Dashboard."
       cardWidthClass="max-w-[460px]"
-      subtitleWidthClass="max-w-md"
-      headerSpacingClass="mb-5"
+      subtitleWidthClass="max-w-lg"
+      headerSpacingClass="mb-7"
     >
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl bg-rose-50/95 border border-rose-200 px-3.5 py-2.5 text-center text-xs sm:text-[13px] text-rose-700 font-medium"
+          className="mb-5 rounded-xl bg-rose-50/95 border border-rose-200 px-3.5 py-2.5 text-center text-xs sm:text-[13px] text-rose-700 font-medium"
         >
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label
             htmlFor="identifier"
@@ -138,7 +138,7 @@ export function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 pt-4 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+      <div className="mt-7 pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
         <span className="text-slate-600">Wala ka pang Student account?</span>
         <Link
           to="/register"

@@ -106,23 +106,23 @@ export function RegisterPage() {
       subtitle="Gumawa ng account upang makapasok agad sa Student Dashboard."
       cardWidthClass="max-w-xl"
       subtitleWidthClass="max-w-lg"
-      headerSpacingClass="mb-5"
+      headerSpacingClass="mb-7"
     >
       {error && (
         <div
           role="alert"
-          className="mb-3.5 rounded-xl bg-rose-50/95 border border-rose-200 px-3.5 py-2.5 text-center text-xs sm:text-[13px] text-rose-700 font-medium"
+          className="mb-4 rounded-xl bg-rose-50/95 border border-rose-200 px-3.5 py-2.5 text-center text-xs sm:text-[13px] text-rose-700 font-medium"
         >
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="grid sm:grid-cols-2 gap-3.5">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label
               htmlFor="fullName"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Buong Pangalan *
             </label>
@@ -135,7 +135,7 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Maria Clara Santos"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -143,7 +143,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="studentId"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Student ID *
             </label>
@@ -155,17 +155,17 @@ export function RegisterPage() {
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
                 placeholder="2026-00123"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-3.5">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Email Address *
             </label>
@@ -178,7 +178,7 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="maria@school.edu.ph"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
@@ -186,7 +186,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="gradeLevel"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Baitang / Antas <span className="text-slate-500 font-medium">(Opsyonal)</span>
             </label>
@@ -198,17 +198,17 @@ export function RegisterPage() {
                 value={gradeLevel}
                 onChange={(e) => setGradeLevel(e.target.value)}
                 placeholder="Hal. Baitang 10 / 1st Year"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
             </div>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-3.5">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label
               htmlFor="reg-password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Password *
             </label>
@@ -221,7 +221,7 @@ export function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min. 8 karakter"
-                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
@@ -237,7 +237,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="confirmPassword"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
             >
               Kumpirmahin ang Password *
             </label>
@@ -250,7 +250,7 @@ export function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulitin ang password"
-                className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
+                className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
@@ -351,13 +351,13 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 px-5 rounded-xl bg-brand-gradient text-white font-semibold text-sm shadow-lg shadow-blue-600/25 hover:shadow-blue-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center disabled:opacity-60 cursor-pointer"
+          className="w-full mt-1 py-3.5 px-5 rounded-xl bg-brand-gradient text-white font-semibold text-sm shadow-lg shadow-blue-600/25 hover:shadow-blue-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center disabled:opacity-60 cursor-pointer"
         >
           <span>{submitting ? 'Ginagawa ang Account...' : 'Gumawa ng Account at Magpatuloy'}</span>
         </button>
       </form>
 
-      <div className="mt-4 pt-3.5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+      <div className="mt-6 pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-1.5 text-sm">
         <span className="text-slate-600">Mayroon ka nang Bidang-Dila account?</span>
         <Link
           to="/login"
