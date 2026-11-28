@@ -139,6 +139,7 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       content TEXT NOT NULL,
       category_id INTEGER NOT NULL REFERENCES question_categories(id) ON DELETE RESTRICT,
       difficulty TEXT NOT NULL CHECK(difficulty IN ('Easy', 'Intermediate', 'Advanced')),
+      target_grade_level TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'archived')),
       is_published INTEGER NOT NULL DEFAULT 1,
       prep_seconds INTEGER NOT NULL DEFAULT 15,
@@ -253,6 +254,8 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       updated_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
     );
 
+    ALTER TABLE questions ADD COLUMN IF NOT EXISTS target_grade_level TEXT DEFAULT '';
+
     CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_questions_status_pub ON questions(status, is_published);
@@ -323,6 +326,7 @@ function applySqliteSchema(db: NodeSqliteDb): void {
       content TEXT NOT NULL,
       category_id INTEGER NOT NULL REFERENCES question_categories(id) ON DELETE RESTRICT,
       difficulty TEXT NOT NULL CHECK(difficulty IN ('Easy', 'Intermediate', 'Advanced')),
+      target_grade_level TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'archived')),
       is_published INTEGER NOT NULL DEFAULT 1,
       prep_seconds INTEGER NOT NULL DEFAULT 15,
@@ -440,6 +444,11 @@ function applySqliteSchema(db: NodeSqliteDb): void {
     CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_user_id, is_read, created_at);
     CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at);
   `);
+
+  const qCols = db.prepare("PRAGMA table_info('questions')").all() as Array<{ name?: string }>;
+  if (!qCols.some((c) => c.name === 'target_grade_level')) {
+    db.exec("ALTER TABLE questions ADD COLUMN target_grade_level TEXT DEFAULT '';");
+  }
 }
 
 let cachedClient: DbClient | null = null;

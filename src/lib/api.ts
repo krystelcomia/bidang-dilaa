@@ -58,7 +58,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   const normalized = iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z';
   const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('en-PH', {
+  return d.toLocaleString('fil-PH', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -74,9 +74,9 @@ export function getDifficultyBadgeClasses(difficulty: string): string {
 }
 
 export function getDifficultyLabel(difficulty: string): string {
-  if (difficulty === 'Easy') return 'Madali (Easy)';
-  if (difficulty === 'Intermediate') return 'Katamtaman (Intermediate)';
-  return 'Mataas (Advanced)';
+  if (difficulty === 'Easy') return 'Madali';
+  if (difficulty === 'Intermediate') return 'Katamtaman';
+  return 'Mataas';
 }
 
 export function getResponseStatusMeta(status: string): {

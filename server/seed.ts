@@ -31,141 +31,213 @@ export const DEFAULT_EVALUATION_CRITERIA: EvaluationCriterion[] = [
 
 const INITIAL_CATEGORIES = [
   {
-    name: 'Pang-araw-araw na Buhay',
-    slug: 'pang-araw-araw-na-buhay',
-    description: 'Mga paksa tungkol sa karaniwang karanasan, gawain, at desisyon sa araw-araw.',
-  },
-  {
-    name: 'Edukasyon',
+    name: 'Edukasyon at Aralin',
     slug: 'edukasyon',
-    description: 'Mga tanong tungkol sa pag-aaral, paaralan, teknolohiya, at kinabukasan ng kabataan.',
+    description: 'Mga tanong tungkol sa pag-aaral, silid-aralan, kurso, at pag-unlad sa paaralan.',
   },
   {
-    name: 'Pamilya',
-    slug: 'pamilya',
-    description: 'Mga usapin tungkol sa ugnayan, pagpapahalaga, at pagmamahal sa tahanan.',
+    name: 'Buhay-Paaralan',
+    slug: 'buhay-paaralan',
+    description: 'Mga karanasan kasama ang mga guro, kamag-aral, at pang-araw-araw na buhay sa kampus.',
   },
   {
-    name: 'Komunidad',
-    slug: 'komunidad',
-    description: 'Mga tanong ukol sa pakikilahok, pagtutulungan, at pag-unlad ng pamayanan.',
+    name: 'Kasanayan sa Pag-aaral',
+    slug: 'kasanayan-sa-pag-aaral',
+    description: 'Mga pamamaraan sa pananaliksik, pagbabasa, pag-uulat, at pamamahala ng oras sa klase.',
   },
   {
-    name: 'Kalikasan',
-    slug: 'kalikasan',
-    description: 'Mga paksang nakatuon sa pangangalaga ng kapaligiran at likas na yaman.',
+    name: 'Teknolohiya sa Paaralan',
+    slug: 'teknolohiya-sa-paaralan',
+    description: 'Tamang paggamit ng makabagong kagamitan at digital na plataporma sa pag-aaral.',
   },
   {
-    name: 'Kultura at Tradisyon',
-    slug: 'kultura-at-tradisyon',
-    description: 'Mga pagtalakay sa mayamang kultura, sining, at kaugaliang Pilipino.',
+    name: 'Pamumuno at Aktibidad',
+    slug: 'pamumuno-at-aktibidad',
+    description: 'Pakikilahok sa pangkatang gawain, student council, at mga proyektong pampaaralan.',
   },
   {
-    name: 'Personal na Opinyon',
-    slug: 'personal-na-opinyon',
-    description: 'Mga tanong na humihingi ng sariling pananaw at makatuwirang argumento.',
+    name: 'Pagpapahalaga sa Paaralan',
+    slug: 'pagpapahalaga-sa-paaralan',
+    description: 'Mabuting asal, disiplina, respeto, at kumpiyansa sa pakikipagtalastasan sa klase.',
   },
   {
-    name: 'Karanasan sa Buhay',
-    slug: 'karanasan-sa-buhay',
-    description: 'Mga pagbabahagi ng mahahalagang aral, tagumpay, at hamong napagdaanan.',
+    name: 'Kalikasan sa Paaralan',
+    slug: 'kalikasan-sa-paaralan',
+    description: 'Pangangalaga sa kalinisan at luntiang kapaligiran ng buong kampus.',
   },
   {
-    name: 'Pagpapahalaga',
-    slug: 'pagpapahalaga',
-    description: 'Mga paksa tungkol sa mabuting asal, prinsipyo, at pagkatao.',
-  },
-  {
-    name: 'Malikhaing Pag-iisip',
-    slug: 'malikhaing-pag-iisip',
-    description: 'Mga sitwasyong humuhubog sa imahinasyon at malikhaing paglutas ng suliranin.',
+    name: 'Kultura at Wika',
+    slug: 'kultura-at-wika',
+    description: 'Pagpapayabong ng wikang Filipino at kulturang Pilipino sa loob ng paaralan.',
   },
 ];
 
+const LEGACY_NON_SCHOOL_TITLES = [
+  'Pinakamahalagang Aral sa Buhay',
+  'Pangangalaga sa Kalikasan',
+  'Pagmamahal sa Pamilya',
+  'Pangulo ng Pilipinas sa Isang Araw',
+  'Kahulugan ng Tunay na Tagumpay',
+  'Kalinisan at Kaayusan sa Komunidad',
+  'Kaugaliang Pilipino na Ipinagmamalaki',
+  'Isang Araw na Walang Internet',
+  'Pagharap sa Pagsubok',
+  'Pagbabago sa Paaralan',
+  'Teknolohiya sa Edukasyon',
+  'Paghikayat sa Pagbabasa ng Aklat',
+];
+
 const INITIAL_QUESTIONS = [
+  // Junior High School (Baitang 7-10)
   {
-    title: 'Pagbabago sa Paaralan',
-    content: 'Kung bibigyan ka ng pagkakataong baguhin ang isang bagay sa inyong paaralan, ano ito at bakit?',
+    title: 'Pagpapabuti sa Inyong Paaralan',
+    content:
+      'Kung bibigyan ka ng pagkakataong pagandahin ang isang bahagi o pasilidad ng inyong paaralan, ano ito at paano ito makatutulong sa mga kamag-aral?',
+    categorySlug: 'buhay-paaralan',
+    difficulty: 'Easy',
+    targetGradeLevel: 'JHS',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Paboritong Asignatura sa Klase',
+    content:
+      'Aling asignatura sa paaralan ang pinakakinagigiliwan mo ngayong taon at paano nito nahuhubog ang iyong kaalaman?',
+    categorySlug: 'edukasyon',
+    difficulty: 'Easy',
+    targetGradeLevel: 'JHS',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Pagtutulungan sa Silid-Aralan',
+    content:
+      'Paano mo maipakikita ang paggalang sa mga guro at pakikiisa sa pangkatang gawain sa loob ng silid-aralan?',
+    categorySlug: 'pagpapahalaga-sa-paaralan',
+    difficulty: 'Intermediate',
+    targetGradeLevel: 'JHS',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Tamang Oras para sa Takdang-Aralin',
+    content:
+      'Bilang mag-aaral sa hayskul, ano ang iyong mabisang paraan upang matapos ang mga takdang-aralin nang hindi napapabayaan ang pahinga?',
+    categorySlug: 'kasanayan-sa-pag-aaral',
+    difficulty: 'Intermediate',
+    targetGradeLevel: 'JHS',
+    prepSeconds: 15,
+  },
+
+  // Senior High School (Baitang 11-12)
+  {
+    title: 'Napiling Strand sa Senior High School',
+    content:
+      'Bakit mo pinili ang iyong kasalukuyang strand sa Senior High School at paano ka nito inihahanda sa kolehiyo o hanapbuhay?',
     categorySlug: 'edukasyon',
     difficulty: 'Intermediate',
+    targetGradeLevel: 'SHS',
     prepSeconds: 15,
   },
   {
-    title: 'Pinakamahalagang Aral sa Buhay',
-    content: 'Ano ang pinakamahalagang aral na natutunan mo sa iyong buhay?',
-    categorySlug: 'karanasan-sa-buhay',
+    title: 'Kahalagahan ng Tamang Pananaliksik',
+    content:
+      'Gaano kahalaga ang masusing pananaliksik at pagsusuri ng mapagkakatiwalaang sanggunian sa pagbuo ng mga ulat sa klase?',
+    categorySlug: 'kasanayan-sa-pag-aaral',
     difficulty: 'Intermediate',
+    targetGradeLevel: 'SHS',
     prepSeconds: 15,
   },
   {
-    title: 'Pangangalaga sa Kalikasan',
-    content: 'Bakit mahalagang pangalagaan ang kalikasan?',
-    categorySlug: 'kalikasan',
-    difficulty: 'Easy',
-    prepSeconds: 15,
-  },
-  {
-    title: 'Pagmamahal sa Pamilya',
-    content: 'Paano mo maipapakita ang pagmamahal sa iyong pamilya?',
-    categorySlug: 'pamilya',
-    difficulty: 'Easy',
-    prepSeconds: 15,
-  },
-  {
-    title: 'Pangulo ng Pilipinas sa Isang Araw',
-    content: 'Kung ikaw ang magiging pangulo ng Pilipinas sa isang araw, ano ang una mong gagawin?',
-    categorySlug: 'malikhaing-pag-iisip',
+    title: 'Responsableng Paggamit ng Teknolohiya sa Klase',
+    content:
+      'Ano ang tamang hangganan sa paggamit ng artipisyal na katalinuhan at internet sa paggawa ng mga proyektong pampaaralan?',
+    categorySlug: 'teknolohiya-sa-paaralan',
     difficulty: 'Advanced',
+    targetGradeLevel: 'SHS',
     prepSeconds: 20,
   },
   {
-    title: 'Teknolohiya sa Edukasyon',
-    content: 'Ano ang iyong pananaw tungkol sa paggamit ng teknolohiya sa edukasyon?',
+    title: 'Pamumuno sa Organisasyong Pampaaralan',
+    content:
+      'Kung ikaw ay mahahalal bilang pinuno ng samahang pangmag-aaral sa inyong paaralan, anong proyekto para sa estudyante ang unang isusulong mo?',
+    categorySlug: 'pamumuno-at-aktibidad',
+    difficulty: 'Intermediate',
+    targetGradeLevel: 'SHS',
+    prepSeconds: 15,
+  },
+
+  // Kolehiyo / Antas Tersyarya (hal. 1st-4th Year, BSIS, BSIT, BSEd)
+  {
+    title: 'Ambag ng Napiling Kurso sa Lipunan',
+    content:
+      'Paano makatutulong ang iyong napiling kurso o programa sa kolehiyo upang makapagbigay ng makabuluhang solusyon sa paaralan at komunidad?',
     categorySlug: 'edukasyon',
     difficulty: 'Intermediate',
+    targetGradeLevel: 'Kolehiyo',
     prepSeconds: 15,
   },
   {
-    title: 'Paghikayat sa Pagbabasa ng Aklat',
-    content: 'Paano mo mahihikayat ang kabataan na magbasa ng mga aklat?',
-    categorySlug: 'personal-na-opinyon',
+    title: 'Wikang Filipino sa Akademikong Presentasyon',
+    content:
+      'Bakit mahalaga ang malinaw na pagbigkas ng wikang Filipino sa pagtatanghal ng pananaliksik, tesis, o proyekto sa klase?',
+    categorySlug: 'kultura-at-wika',
     difficulty: 'Intermediate',
+    targetGradeLevel: 'Kolehiyo',
     prepSeconds: 15,
   },
   {
-    title: 'Kahulugan ng Tunay na Tagumpay',
-    content: 'Ano ang kahulugan ng tunay na tagumpay para sa iyo?',
-    categorySlug: 'pagpapahalaga',
+    title: 'Integridad sa Digital na Pag-aaral',
+    content:
+      'Bilang mag-aaral sa antas ng kolehiyo, paano natin mapananatili ang akademikong integridad sa gitna ng makabagong teknolohiya sa kampus?',
+    categorySlug: 'teknolohiya-sa-paaralan',
     difficulty: 'Advanced',
+    targetGradeLevel: 'Kolehiyo',
     prepSeconds: 20,
   },
   {
-    title: 'Kalinisan at Kaayusan sa Komunidad',
-    content: 'Paano ka makakatulong upang mapanatiling malinis at maayos ang inyong barangay o komunidad?',
-    categorySlug: 'komunidad',
-    difficulty: 'Easy',
-    prepSeconds: 15,
-  },
-  {
-    title: 'Kaugaliang Pilipino na Ipinagmamalaki',
-    content: 'Aling kaugalian o tradisyong Pilipino ang pinaka-ipinagmamalaki mo at bakit?',
-    categorySlug: 'kultura-at-tradisyon',
-    difficulty: 'Easy',
-    prepSeconds: 15,
-  },
-  {
-    title: 'Isang Araw na Walang Internet',
-    content: 'Kung mawawalan ng internet at telepono sa buong araw, paano mo gugugulin ang iyong oras?',
-    categorySlug: 'pang-araw-araw-na-buhay',
-    difficulty: 'Easy',
-    prepSeconds: 15,
-  },
-  {
-    title: 'Pagharap sa Pagsubok',
-    content: 'Ikuwento ang isang pagsubok na iyong napagtagumpayan at kung paano ito nakatulong sa iyong paglago bilang tao.',
-    categorySlug: 'karanasan-sa-buhay',
+    title: 'Paghahanda sa Internship at Propesyon',
+    content:
+      'Anong mga kasanayan at disiplina na natutunan mo sa loob ng paaralan ang pinakamahalagang baon mo patungo sa internship at karera?',
+    categorySlug: 'pamumuno-at-aktibidad',
     difficulty: 'Advanced',
+    targetGradeLevel: 'Kolehiyo',
     prepSeconds: 20,
+  },
+
+  // Pangkalahatang Tanong Pampaaralan
+  {
+    title: 'Diwa ng Bayanihan sa Loob ng Kampus',
+    content:
+      'Paano maipakikita ang pagkakaisa at pagtutulungan ng mga mag-aaral sa tuwing may pangkatang proyekto o gawain sa paaralan?',
+    categorySlug: 'buhay-paaralan',
+    difficulty: 'Easy',
+    targetGradeLevel: 'Pangkalahatan',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Paghubog ng Kumpiyansa sa Pag-uulat',
+    content:
+      'Anong payo ang maibibigay mo sa isang kamag-aral na kinakabahan tuwing nagbibigay ng ulat sa harap ng klase?',
+    categorySlug: 'pagpapahalaga-sa-paaralan',
+    difficulty: 'Easy',
+    targetGradeLevel: 'Pangkalahatan',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Luntiang Kapaligiran sa Paaralan',
+    content:
+      'Anong simpleng hakbang ang maaaring simulan ng bawat estudyante upang manatiling malinis at maayos ang buong paaralan?',
+    categorySlug: 'kalikasan-sa-paaralan',
+    difficulty: 'Easy',
+    targetGradeLevel: 'Pangkalahatan',
+    prepSeconds: 15,
+  },
+  {
+    title: 'Pagpapayabong ng Wikang Filipino sa Paaralan',
+    content:
+      'Bakit mahalagang ipagpatuloy ang masiglang paggamit ng wikang Filipino sa mga talakayan at programang pampaaralan?',
+    categorySlug: 'kultura-at-wika',
+    difficulty: 'Intermediate',
+    targetGradeLevel: 'Pangkalahatan',
+    prepSeconds: 15,
   },
 ];
 
@@ -236,26 +308,48 @@ export async function initDatabase(): Promise<void> {
       );
     }
 
-    // 3. Seed Filipino questions only if questions table is empty
-    const qCountRow = await db.get<{ cnt: number | string }>('SELECT COUNT(*) AS cnt FROM questions');
-    if (Number(qCountRow?.cnt ?? 0) === 0) {
-      for (const q of INITIAL_QUESTIONS) {
-        const cat = await db.get<{ id: number }>(
-          'SELECT id FROM question_categories WHERE slug = ?',
-          q.categorySlug
-        );
-        if (cat) {
+    // 3. Replace untouched legacy generic prompts with school-related grade-tailored Tagalog questions
+    for (const legacyTitle of LEGACY_NON_SCHOOL_TITLES) {
+      await db.run(
+        `DELETE FROM questions
+         WHERE title = ?
+           AND NOT EXISTS (SELECT 1 FROM voice_responses vr WHERE vr.question_id = questions.id)`,
+        legacyTitle
+      );
+    }
+
+    for (const q of INITIAL_QUESTIONS) {
+      const existingQ = await db.get<{ id: number; target_grade_level: string }>(
+        'SELECT id, target_grade_level FROM questions WHERE title = ? LIMIT 1',
+        q.title
+      );
+      if (existingQ) {
+        if (!existingQ.target_grade_level) {
           await db.run(
-            `INSERT INTO questions (title, content, category_id, difficulty, status, is_published, prep_seconds, created_by)
-             VALUES (?, ?, ?, ?, 'active', 1, ?, ?)`,
-            q.title,
-            q.content,
-            Number(cat.id),
-            q.difficulty,
-            q.prepSeconds,
-            adminRow?.id ?? null
+            'UPDATE questions SET target_grade_level = ? WHERE id = ?',
+            q.targetGradeLevel,
+            Number(existingQ.id)
           );
         }
+        continue;
+      }
+
+      const cat = await db.get<{ id: number }>(
+        'SELECT id FROM question_categories WHERE slug = ?',
+        q.categorySlug
+      );
+      if (cat) {
+        await db.run(
+          `INSERT INTO questions (title, content, category_id, difficulty, target_grade_level, status, is_published, prep_seconds, created_by)
+           VALUES (?, ?, ?, ?, ?, 'active', 1, ?, ?)`,
+          q.title,
+          q.content,
+          Number(cat.id),
+          q.difficulty,
+          q.targetGradeLevel,
+          q.prepSeconds,
+          adminRow?.id ?? null
+        );
       }
     }
 

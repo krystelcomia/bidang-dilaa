@@ -49,6 +49,7 @@ export interface AssignedQuestion {
   category_id: number;
   category_name: string;
   difficulty: QuestionDifficulty;
+  target_grade_level?: string;
   prep_seconds: number;
   created_at: string;
   attempt_count?: number;

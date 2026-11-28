@@ -12,6 +12,7 @@ import {
   type AuthRequest,
 } from '../auth.js';
 import { getDb, nowIso } from '../db.js';
+import { getGradeTierLabel, inferGradeTier, type GradeTier } from '../gradeLevel.js';
 import { getSystemSettings } from '../seed.js';
 import { deleteAudioFiles, saveAudioFile } from '../storage.js';
 
@@ -50,11 +51,29 @@ const upload = multer({
   },
 });
 
+async function getStudentGradeContext(
+  db: Awaited<ReturnType<typeof getDb>>,
+  studentUserId: number
+): Promise<{ gradeLevel: string; gradeTier: GradeTier; gradeTierLabel: string }> {
+  const profile = await db.get<{ grade_level: string }>(
+    'SELECT grade_level FROM student_profiles WHERE user_id = ?',
+    studentUserId
+  );
+  const gradeLevel = String(profile?.grade_level ?? '').trim();
+  const gradeTier = inferGradeTier(gradeLevel);
+  return {
+    gradeLevel,
+    gradeTier,
+    gradeTierLabel: getGradeTierLabel(gradeTier),
+  };
+}
+
 async function pickAndAssignRandomQuestion(
   studentUserId: number,
   excludeQuestionId?: number
 ): Promise<Record<string, unknown> | null> {
   const db = await getDb();
+  const { gradeTier } = await getStudentGradeContext(db, studentUserId);
 
   const existingQuery = excludeQuestionId
     ? `SELECT
@@ -66,6 +85,7 @@ async function pickAndAssignRandomQuestion(
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -89,6 +109,7 @@ async function pickAndAssignRandomQuestion(
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -107,13 +128,21 @@ async function pickAndAssignRandomQuestion(
     ? await db.get<Record<string, unknown>>(existingQuery, studentUserId, excludeQuestionId)
     : await db.get<Record<string, unknown>>(existingQuery, studentUserId);
 
-  if (existing && !excludeQuestionId) {
-    return existing;
-  }
-
   const settings = await getSystemSettings();
   if (settings.question_assignment_mode !== 'random') {
     return existing ?? null;
+  }
+
+  // Keep existing assignment unless a better grade-matched random prompt is available
+  if (existing && !excludeQuestionId) {
+    const existingTier = String(existing.target_grade_level ?? '');
+    const needsGradeRealign =
+      existing.assignment_mode === 'random' &&
+      gradeTier !== 'Pangkalahatan' &&
+      existingTier !== gradeTier;
+    if (!needsGradeRealign) {
+      return existing;
+    }
   }
 
   const candidateSql = excludeQuestionId
@@ -122,6 +151,7 @@ async function pickAndAssignRandomQuestion(
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -134,13 +164,20 @@ async function pickAndAssignRandomQuestion(
          AND q.id NOT IN (
            SELECT vr.question_id FROM voice_responses vr WHERE vr.student_user_id = ?
          )
-       ORDER BY RANDOM()
+       ORDER BY
+         CASE
+           WHEN q.target_grade_level = ? THEN 0
+           WHEN q.target_grade_level IN ('', 'Pangkalahatan') THEN 1
+           ELSE 2
+         END,
+         RANDOM()
        LIMIT 1`
     : `SELECT
          q.id,
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -152,23 +189,33 @@ async function pickAndAssignRandomQuestion(
          AND q.id NOT IN (
            SELECT vr.question_id FROM voice_responses vr WHERE vr.student_user_id = ?
          )
-       ORDER BY RANDOM()
+       ORDER BY
+         CASE
+           WHEN q.target_grade_level = ? THEN 0
+           WHEN q.target_grade_level IN ('', 'Pangkalahatan') THEN 1
+           ELSE 2
+         END,
+         RANDOM()
        LIMIT 1`;
 
   const candidate = excludeQuestionId
-    ? await db.get<Record<string, unknown>>(candidateSql, excludeQuestionId, studentUserId)
-    : await db.get<Record<string, unknown>>(candidateSql, studentUserId);
+    ? await db.get<Record<string, unknown>>(candidateSql, excludeQuestionId, studentUserId, gradeTier)
+    : await db.get<Record<string, unknown>>(candidateSql, studentUserId, gradeTier);
 
   if (!candidate) {
     return existing ?? null;
   }
 
-  if (excludeQuestionId) {
+  if (existing && Number(existing.id) === Number(candidate.id) && !excludeQuestionId) {
+    return existing;
+  }
+
+  if (excludeQuestionId || existing?.assignment_mode === 'random') {
     await db.run(
       `DELETE FROM student_question_assignments
        WHERE student_user_id = ? AND question_id = ? AND assignment_mode = 'random' AND status = 'pending'`,
       studentUserId,
-      excludeQuestionId
+      excludeQuestionId ?? Number(existing!.id)
     );
   }
 
@@ -191,6 +238,7 @@ async function pickAndAssignRandomQuestion(
        q.title,
        q.content,
        q.difficulty,
+       q.target_grade_level,
        q.prep_seconds,
        q.created_at,
        qc.id AS category_id,
@@ -210,6 +258,7 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
   const userId = req.user!.id;
   const db = await getDb();
   const settings = await getSystemSettings();
+  const { gradeLevel, gradeTier, gradeTierLabel } = await getStudentGradeContext(db, userId);
 
   const totalPublished = Number(
     (
@@ -305,6 +354,9 @@ router.get('/dashboard', async (req: AuthRequest, res) => {
   res.json({
     assignmentMode: settings.question_assignment_mode,
     defaultPrepSeconds: settings.default_prep_seconds,
+    studentGradeLevel: gradeLevel,
+    gradeTier,
+    gradeTierLabel,
     stats: {
       totalQuestionsAnswered: answeredDistinct,
       completedActivities,
@@ -338,6 +390,7 @@ router.get('/questions', async (req: AuthRequest, res) => {
   const userId = req.user!.id;
   const db = await getDb();
   const settings = await getSystemSettings();
+  const { gradeTier } = await getStudentGradeContext(db, userId);
   const { categoryId, difficulty, status, search } = req.query;
 
   const categories = await db.all(
@@ -352,6 +405,7 @@ router.get('/questions', async (req: AuthRequest, res) => {
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -379,6 +433,7 @@ router.get('/questions', async (req: AuthRequest, res) => {
          q.title,
          q.content,
          q.difficulty,
+         q.target_grade_level,
          q.prep_seconds,
          q.created_at,
          qc.id AS category_id,
@@ -407,10 +462,18 @@ router.get('/questions', async (req: AuthRequest, res) => {
     allow_resubmit: Number(r.allow_resubmit ?? 0),
   }));
 
+  const gradeRank = (target: unknown) => {
+    const t = String(target ?? '');
+    if (t === gradeTier) return 0;
+    if (!t || t === 'Pangkalahatan') return 1;
+    return 2;
+  };
+
   normalized.sort((a, b) => {
     const aDone = a.attempt_count > 0 && a.allow_resubmit !== 1 ? 1 : 0;
     const bDone = b.attempt_count > 0 && b.allow_resubmit !== 1 ? 1 : 0;
-    return aDone - bDone;
+    if (aDone !== bDone) return aDone - bDone;
+    return gradeRank((a as Record<string, unknown>).target_grade_level) - gradeRank((b as Record<string, unknown>).target_grade_level);
   });
 
   const filtered = normalized.filter((r) => {
