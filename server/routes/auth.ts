@@ -109,18 +109,18 @@ router.post('/register', async (req, res) => {
   }
 
   const db = await getDb();
-  if (await db.get('SELECT id FROM users WHERE email = ?', cleanEmail)) {
+  if (await db.get('SELECT id FROM users WHERE LOWER(email) = ?', cleanEmail)) {
     res.status(409).json({ error: 'Ginagamit na ang email address na ito.' });
     return;
   }
   if (
     requestedUsername &&
-    (await db.get('SELECT id FROM users WHERE username = ?', requestedUsername))
+    (await db.get('SELECT id FROM users WHERE LOWER(username) = ?', requestedUsername))
   ) {
     res.status(409).json({ error: 'Ginagamit na ang username na ito.' });
     return;
   }
-  if (await db.get('SELECT id FROM student_profiles WHERE student_id_number = ?', cleanStudentId)) {
+  if (await db.get('SELECT id FROM student_profiles WHERE UPPER(student_id_number) = ?', cleanStudentId)) {
     res.status(409).json({ error: 'May nakarehistro nang account gamit ang Student ID na ito.' });
     return;
   }
@@ -205,7 +205,7 @@ router.post('/login', async (req, res) => {
   const cleanPassword = typeof password === 'string' ? password : '';
 
   if (!cleanIdentifier || !cleanPassword) {
-    res.status(400).json({ error: 'Ilagay ang iyong email o username at password.' });
+    res.status(400).json({ error: 'Ilagay ang iyong email address at password.' });
     return;
   }
 
@@ -227,7 +227,7 @@ router.post('/login', async (req, res) => {
       sp.avatar_color
     FROM users u
     LEFT JOIN student_profiles sp ON sp.user_id = u.id
-    WHERE u.email = ? OR u.username = ?
+    WHERE LOWER(u.email) = ? OR LOWER(u.username) = ?
     LIMIT 1`,
     cleanIdentifier,
     cleanIdentifier
@@ -235,13 +235,13 @@ router.post('/login', async (req, res) => {
 
   if (!row) {
     res.status(401).json({
-      error: 'Walang rehistradong account gamit ang email o username na ito. Gumawa muna ng account bago mag-Log In.',
+      error: 'Walang rehistradong account gamit ang email address na ito. Gumawa muna ng account bago mag-Log In.',
     });
     return;
   }
 
   if (!verifyPassword(cleanPassword, String(row.password_hash))) {
-    res.status(401).json({ error: 'Maling email/username o password.' });
+    res.status(401).json({ error: 'Maling email address o password.' });
     return;
   }
 
@@ -310,13 +310,13 @@ router.post('/forgot-password', async (req, res) => {
   const { identifier } = req.body ?? {};
   const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
   if (!cleanIdentifier) {
-    res.status(400).json({ error: 'Ilagay ang iyong email address o username.' });
+    res.status(400).json({ error: 'Ilagay ang iyong email address.' });
     return;
   }
 
   const db = await getDb();
   const user = await db.get<{ id: number; email: string; role: string; status: string }>(
-    'SELECT id, email, role, status FROM users WHERE email = ? OR username = ? LIMIT 1',
+    'SELECT id, email, role, status FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? LIMIT 1',
     cleanIdentifier,
     cleanIdentifier
   );

@@ -17,7 +17,7 @@ export function ForgotPasswordPage() {
     setMessage(null);
     setDevResetUrl(null);
     if (!identifier.trim()) {
-      setError('Ilagay ang iyong email address o username.');
+      setError('Ilagay ang iyong email address.');
       return;
     }
 
@@ -50,7 +50,7 @@ export function ForgotPasswordPage() {
         </div>
         <h1 className="font-display text-2xl font-bold text-slate-900">Nakalimutan ang Password</h1>
         <p className="text-sm text-slate-500 mt-1 mb-6">
-          Ilagay ang iyong rehistradong email address o username upang makagawa ng password reset link.
+          Ilagay ang iyong rehistradong email address upang makagawa ng password reset link.
         </p>
 
         {error && (
@@ -81,7 +81,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="fp-id" className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Email Address o Username
+              Email Address
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -90,7 +90,7 @@ export function ForgotPasswordPage() {
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="email@school.edu.ph o username"
+                placeholder="email@school.edu.ph"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
               />
             </div>

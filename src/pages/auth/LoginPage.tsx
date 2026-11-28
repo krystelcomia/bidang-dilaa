@@ -29,7 +29,7 @@ export function LoginPage() {
     setError(null);
     setNotice(null);
     if (!identifier.trim() || !password) {
-      setError('Pakilagay ang iyong email o username at password.');
+      setError('Pakilagay ang iyong email address at password.');
       return;
     }
 
@@ -83,17 +83,17 @@ export function LoginPage() {
             htmlFor="identifier"
             className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
           >
-            Email Address o Username
+            Email Address
           </label>
           <div className="relative group">
             <User className="w-4 h-4 text-slate-400 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="identifier"
               type="text"
-              autoComplete="username"
+              autoComplete="email"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="username o email@school.edu.ph"
+              placeholder="email@school.edu.ph"
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300/70 bg-white/70 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-300 hover:bg-white/85 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition-all"
             />
           </div>
