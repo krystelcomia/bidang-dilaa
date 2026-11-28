@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Edit3,
@@ -250,16 +249,6 @@ export function SpeakingActivityPage() {
       pageTitle="Speaking Activity Studio"
       pageSubtitle="Sagutin ang tanong sa wikang Filipino gamit ang iyong boses"
     >
-      <div className="mb-4">
-        <Link
-          to="/student/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-blue-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Bumalik sa Dashboard</span>
-        </Link>
-      </div>
-
       {loading ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-500">
           Inihahanda ang iyong gawain sa pagsasalita...

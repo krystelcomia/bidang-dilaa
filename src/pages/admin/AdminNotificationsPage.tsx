@@ -42,6 +42,10 @@ export function AdminNotificationsPage() {
       navigate('/admin/students');
       return;
     }
+    if (n.related_entity_type === 'student_request') {
+      navigate('/admin/requests');
+      return;
+    }
     void load();
   };
 

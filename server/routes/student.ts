@@ -1084,4 +1084,110 @@ router.post('/change-password', async (req: AuthRequest, res) => {
   res.json({ ok: true, message: 'Matagumpay na napalitan ang password.' });
 });
 
+router.get('/requests', async (req: AuthRequest, res) => {
+  const db = await getDb();
+  const requests = await db.all<Record<string, unknown>>(
+    `SELECT
+       id,
+       student_user_id,
+       request_type,
+       subject,
+       message,
+       status,
+       decided_at,
+       created_at,
+       updated_at
+     FROM student_requests
+     WHERE student_user_id = ?
+     ORDER BY created_at DESC`,
+    req.user!.id
+  );
+
+  res.json({ requests });
+});
+
+router.post('/requests', async (req: AuthRequest, res) => {
+  const { requestType, subject, message } = req.body ?? {};
+  const cleanType =
+    requestType === 'inquiry' ||
+    requestType === 'issue' ||
+    requestType === 'request' ||
+    requestType === 'other'
+      ? requestType
+      : 'inquiry';
+  const cleanSubject = typeof subject === 'string' ? subject.trim() : '';
+  const cleanMessage = typeof message === 'string' ? message.trim() : '';
+
+  if (cleanSubject.length < 3) {
+    res.status(400).json({ error: 'Ilagay ang paksa ng iyong mensahe (min. 3 karakter).' });
+    return;
+  }
+  if (cleanSubject.length > 150) {
+    res.status(400).json({ error: 'Ang paksa ay hindi maaaring lumagpas sa 150 karakter.' });
+    return;
+  }
+  if (cleanMessage.length < 5) {
+    res.status(400).json({ error: 'Ilagay ang detalye ng iyong mensahe o kahilingan.' });
+    return;
+  }
+  if (cleanMessage.length > 2000) {
+    res.status(400).json({ error: 'Ang mensahe ay hindi maaaring lumagpas sa 2000 karakter.' });
+    return;
+  }
+
+  const db = await getDb();
+  const now = nowIso();
+  const inserted = await db.get<{ id: number }>(
+    `INSERT INTO student_requests (student_user_id, request_type, subject, message, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'pending', ?, ?)
+     RETURNING id`,
+    req.user!.id,
+    cleanType,
+    cleanSubject,
+    cleanMessage,
+    now,
+    now
+  );
+
+  const newId = Number(inserted!.id);
+  const created = await db.get(
+    `SELECT
+       id,
+       student_user_id,
+       request_type,
+       subject,
+       message,
+       status,
+       decided_at,
+       created_at,
+       updated_at
+     FROM student_requests
+     WHERE id = ?`,
+    newId
+  );
+
+  await notifyAllAdmins({
+    type: 'student_request',
+    title: 'Bagong Mensahe / Kahilingan',
+    message: `${req.user!.fullName} (${req.user!.studentIdNumber || 'Mag-aaral'}): "${cleanSubject}"`,
+    relatedEntityType: 'student_request',
+    relatedEntityId: newId,
+  });
+
+  await logActivity({
+    actorUserId: req.user!.id,
+    actorRole: 'student',
+    action: 'student_request_submitted',
+    entityType: 'student_request',
+    entityId: newId,
+    details: { requestType: cleanType, subject: cleanSubject },
+    ipAddress: getClientIp(req),
+  });
+
+  res.status(201).json({
+    request: created,
+    message: 'Naipadala na sa Admin ang iyong mensahe o kahilingan.',
+  });
+});
+
 export default router;

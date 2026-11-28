@@ -1439,4 +1439,145 @@ router.post('/change-password', async (req: AuthRequest, res) => {
   res.json({ ok: true, message: 'Matagumpay na napalitan ang Admin password.' });
 });
 
+// ========================
+// STUDENT MESSAGES / REQUESTS (Approve / Reject Only)
+// ========================
+router.get('/requests', async (req, res) => {
+  const db = await getDb();
+  const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
+  const rows = await db.all<Record<string, unknown>>(
+    `SELECT
+       sr.id,
+       sr.student_user_id,
+       sr.request_type,
+       sr.subject,
+       sr.message,
+       sr.status,
+       sr.decided_at,
+       sr.created_at,
+       sr.updated_at,
+       u.full_name AS student_name,
+       u.email AS student_email,
+       sp.student_id_number,
+       sp.grade_level,
+       sp.section
+     FROM student_requests sr
+     JOIN users u ON u.id = sr.student_user_id
+     LEFT JOIN student_profiles sp ON sp.user_id = u.id
+     ORDER BY CASE WHEN sr.status = 'pending' THEN 0 ELSE 1 END, sr.created_at DESC`
+  );
+
+  const counts = {
+    total: rows.length,
+    pending: rows.filter((r) => r.status === 'pending').length,
+    approved: rows.filter((r) => r.status === 'approved').length,
+    rejected: rows.filter((r) => r.status === 'rejected').length,
+  };
+
+  const filtered = rows.filter((row) => {
+    if (
+      statusFilter &&
+      (statusFilter === 'pending' || statusFilter === 'approved' || statusFilter === 'rejected') &&
+      row.status !== statusFilter
+    ) {
+      return false;
+    }
+    if (q) {
+      const hay = `${row.student_name ?? ''} ${row.student_id_number ?? ''} ${row.student_email ?? ''} ${row.subject ?? ''} ${row.message ?? ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  res.json({ requests: filtered, counts });
+});
+
+router.patch('/requests/:id/decision', async (req: AuthRequest, res) => {
+  const requestId = Number(req.params.id);
+  const { decision } = req.body ?? {};
+  if (decision !== 'approved' && decision !== 'rejected') {
+    res.status(400).json({ error: 'Ang desisyon ay dapat Approved o Rejected lamang.' });
+    return;
+  }
+
+  const db = await getDb();
+  const existing = await db.get<{
+    id: number;
+    student_user_id: number;
+    subject: string;
+    status: string;
+  }>(
+    'SELECT id, student_user_id, subject, status FROM student_requests WHERE id = ?',
+    requestId
+  );
+
+  if (!existing) {
+    res.status(404).json({ error: 'Hindi nahanap ang mensahe o kahilingan.' });
+    return;
+  }
+
+  const now = nowIso();
+  await db.run(
+    `UPDATE student_requests
+     SET status = ?, decided_by = ?, decided_at = ?, updated_at = ?
+     WHERE id = ?`,
+    decision,
+    req.user!.id,
+    now,
+    now,
+    requestId
+  );
+
+  const updated = await db.get<Record<string, unknown>>(
+    `SELECT
+       sr.id,
+       sr.student_user_id,
+       sr.request_type,
+       sr.subject,
+       sr.message,
+       sr.status,
+       sr.decided_at,
+       sr.created_at,
+       sr.updated_at,
+       u.full_name AS student_name,
+       u.email AS student_email,
+       sp.student_id_number,
+       sp.grade_level,
+       sp.section
+     FROM student_requests sr
+     JOIN users u ON u.id = sr.student_user_id
+     LEFT JOIN student_profiles sp ON sp.user_id = u.id
+     WHERE sr.id = ?`,
+    requestId
+  );
+
+  const decisionLabel = decision === 'approved' ? 'Approved' : 'Rejected';
+  await createNotification({
+    recipientUserId: Number(existing.student_user_id),
+    type: 'student_request_decision',
+    title: `Desisyon sa Kahilingan: ${decisionLabel}`,
+    message: `Ang iyong mensahe ("${existing.subject}") ay minarkahan bilang ${decisionLabel}.`,
+    relatedEntityType: 'student_request',
+    relatedEntityId: requestId,
+  });
+
+  await logActivity({
+    actorUserId: req.user!.id,
+    actorRole: 'admin',
+    action: 'student_request_decided',
+    entityType: 'student_request',
+    entityId: requestId,
+    details: { decision, studentUserId: Number(existing.student_user_id) },
+    ipAddress: getClientIp(req),
+  });
+
+  res.json({
+    ok: true,
+    request: updated,
+    message: `Minarkahan ang kahilingan bilang ${decisionLabel}.`,
+  });
+});
+
 export default router;

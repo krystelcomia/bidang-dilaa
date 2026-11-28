@@ -505,7 +505,80 @@ test('End-to-end Bidang-Dila auth, RBAC, Tagalog question delivery, voice upload
   });
   assert.equal(delQ.status, 200);
 
-  // 15. Admin notifications read-all & logs check
+  // 15. Student Message/Request -> Admin Approve/Reject Only workflow
+  const req1Create = await student2.json<{ request: { id: number; status: string } }>(
+    '/api/student/requests',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requestType: 'inquiry',
+        subject: 'Tanong tungkol sa gawain',
+        message: 'Puwede po bang malaman kung bukas na ang bagong tanong?',
+      }),
+    }
+  );
+  assert.equal(req1Create.status, 201);
+  assert.equal(req1Create.data.request.status, 'pending');
+
+  const req2Create = await student2.json<{ request: { id: number; status: string } }>(
+    '/api/student/requests',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requestType: 'issue',
+        subject: 'Problema sa mikropono',
+        message: 'Hindi gumana ang mikropono ko sa unang subok.',
+      }),
+    }
+  );
+  assert.equal(req2Create.status, 201);
+
+  const adminReqs = await admin.json<{
+    requests: Array<{ id: number; status: string; subject: string }>;
+    counts: { pending: number };
+  }>('/api/admin/requests');
+  assert.equal(adminReqs.status, 200);
+  assert.equal(adminReqs.data.counts.pending, 2);
+
+  const invalidDecision = await admin.json(
+    `/api/admin/requests/${req1Create.data.request.id}/decision`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ decision: 'custom_reply' }),
+    }
+  );
+  assert.equal(invalidDecision.status, 400);
+
+  const approveRes = await admin.json<{ ok: boolean; request: { status: string } }>(
+    `/api/admin/requests/${req1Create.data.request.id}/decision`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ decision: 'approved' }),
+    }
+  );
+  assert.equal(approveRes.status, 200);
+  assert.equal(approveRes.data.request.status, 'approved');
+
+  const rejectRes = await admin.json<{ ok: boolean; request: { status: string } }>(
+    `/api/admin/requests/${req2Create.data.request.id}/decision`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ decision: 'rejected' }),
+    }
+  );
+  assert.equal(rejectRes.status, 200);
+  assert.equal(rejectRes.data.request.status, 'rejected');
+
+  const stu2Reqs = await student2.json<{
+    requests: Array<{ id: number; status: string }>;
+  }>('/api/student/requests');
+  assert.equal(stu2Reqs.status, 200);
+  const stu2Approved = stu2Reqs.data.requests.find((r) => r.id === req1Create.data.request.id);
+  const stu2Rejected = stu2Reqs.data.requests.find((r) => r.id === req2Create.data.request.id);
+  assert.equal(stu2Approved?.status, 'approved');
+  assert.equal(stu2Rejected?.status, 'rejected');
+
+  // 16. Admin notifications read-all & logs check
   const markReadAll = await admin.json('/api/admin/notifications/read-all', { method: 'PATCH' });
   assert.equal(markReadAll.status, 200);
   const logsRes = await admin.json<{ logs: Array<{ action: string }> }>('/api/admin/logs');

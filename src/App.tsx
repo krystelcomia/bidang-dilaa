@@ -12,11 +12,13 @@ import { MyResponsesPage } from './pages/student/MyResponsesPage';
 import { SpeakingActivityPage } from './pages/student/SpeakingActivityPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
+import { StudentRequestsPage } from './pages/student/StudentRequestsPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminLogsPage } from './pages/admin/AdminLogsPage';
 import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
 import { AdminQuestionsPage } from './pages/admin/AdminQuestionsPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminRequestsPage } from './pages/admin/AdminRequestsPage';
 import { AdminResponseDetailPage } from './pages/admin/AdminResponseDetailPage';
 import { AdminResponsesPage } from './pages/admin/AdminResponsesPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
@@ -120,6 +122,14 @@ export function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/student/requests"
+            element={
+              <ProtectedRoute allowedRole="student">
+                <StudentRequestsPage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Admin Portal Routes */}
           <Route
@@ -179,6 +189,14 @@ export function App() {
             element={
               <ProtectedRoute allowedRole="admin">
                 <AdminReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/requests"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <AdminRequestsPage />
               </ProtectedRoute>
             }
           />

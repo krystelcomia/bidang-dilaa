@@ -9,6 +9,7 @@ import {
   ChevronsUpDown,
   FileAudio,
   History,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -56,6 +57,7 @@ export function DashboardLayout({
     { to: '/student/questions', label: 'Mga Tanong Ko', icon: MessageSquareQuote },
     { to: '/student/responses', label: 'Mga Tugon Ko', icon: FileAudio },
     { to: '/student/history', label: 'Kasaysayan ng Gawain', icon: History },
+    { to: '/student/requests', label: 'Mensahe / Kahilingan', icon: Inbox },
   ];
 
   const adminNav: NavItem[] = [
@@ -65,6 +67,7 @@ export function DashboardLayout({
     { to: '/admin/responses', label: 'Mga Tugon ng Mag-aaral', icon: FileAudio },
     { to: '/admin/evaluations', label: 'Pagsusuri ng Tugon', icon: CheckCircle2 },
     { to: '/admin/reports', label: 'Mga Ulat at Pagsusuri', icon: BarChart3 },
+    { to: '/admin/requests', label: 'Mensahe / Kahilingan', icon: Inbox },
     {
       to: '/admin/notifications',
       label: 'Mga Abiso',

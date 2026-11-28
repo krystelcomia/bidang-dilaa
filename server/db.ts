@@ -254,6 +254,19 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
       updated_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
     );
 
+    CREATE TABLE IF NOT EXISTS student_requests (
+      id SERIAL PRIMARY KEY,
+      student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      request_type TEXT NOT NULL CHECK(request_type IN ('inquiry', 'issue', 'request', 'other')),
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
+      decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+      updated_at TEXT NOT NULL DEFAULT TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+    );
+
     ALTER TABLE questions ADD COLUMN IF NOT EXISTS target_grade_level TEXT DEFAULT '';
 
     CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
@@ -265,6 +278,7 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_responses_status ON voice_responses(status);
     CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_user_id, is_read, created_at);
     CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at);
+    CREATE INDEX IF NOT EXISTS idx_student_requests_student_status ON student_requests(student_user_id, status, created_at);
   `);
 }
 
@@ -434,6 +448,19 @@ function applySqliteSchema(db: NodeSqliteDb): void {
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
 
+    CREATE TABLE IF NOT EXISTS student_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      request_type TEXT NOT NULL CHECK(request_type IN ('inquiry', 'issue', 'request', 'other')),
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
+      decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_questions_status_pub ON questions(status, is_published);
@@ -443,6 +470,7 @@ function applySqliteSchema(db: NodeSqliteDb): void {
     CREATE INDEX IF NOT EXISTS idx_responses_status ON voice_responses(status);
     CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_user_id, is_read, created_at);
     CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at);
+    CREATE INDEX IF NOT EXISTS idx_student_requests_student_status ON student_requests(student_user_id, status, created_at);
   `);
 
   const qCols = db.prepare("PRAGMA table_info('questions')").all() as Array<{ name?: string }>;

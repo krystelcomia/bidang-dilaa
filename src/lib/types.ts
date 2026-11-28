@@ -101,3 +101,23 @@ export interface NotificationItem {
   is_read: number;
   created_at: string;
 }
+
+export type StudentRequestType = 'inquiry' | 'issue' | 'request' | 'other';
+export type StudentRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface StudentRequestItem {
+  id: number;
+  student_user_id: number;
+  request_type: StudentRequestType;
+  subject: string;
+  message: string;
+  status: StudentRequestStatus;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+  student_name?: string;
+  student_id_number?: string;
+  student_email?: string;
+  grade_level?: string | null;
+  section?: string | null;
+}
