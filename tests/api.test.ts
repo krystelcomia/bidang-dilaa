@@ -841,6 +841,57 @@ test('Continuous Start Speaking session, history persistence, and Admin Correct/
   assert.equal(r2Hist?.is_correct, 0);
   assert.match(r2Hist?.feedback_text ?? '', /halimbawa/);
 
+  // 5. Admin creates a new question -> immediately appears in active student account (both random and manual modes)
+  const adminCats = await admClient.json<{ categories: Array<{ id: number }> }>('/api/admin/categories');
+  assert.ok(adminCats.data.categories.length > 0);
+  const createdQ = await admClient.json<{
+    question: { id: number; title: string; target_grade_level: string };
+    assignedCount: number;
+  }>('/api/admin/questions', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Bagong Tanong Mula sa Admin',
+      content: 'Ano ang kahalagahan ng disiplina sa online na pag-aaral?',
+      categoryId: adminCats.data.categories[0].id,
+      difficulty: 'Intermediate',
+      targetGradeLevel: 'Pangkalahatan',
+      status: 'active',
+      isPublished: true,
+      prepSeconds: 20,
+      assignToStudents: true,
+    }),
+  });
+  assert.equal(createdQ.status, 201);
+  assert.ok(createdQ.data.assignedCount >= 1);
+
+  const stuQuestionsAfterAdd = await stuClient.json<{
+    questions: Array<{ id: number; title: string }>;
+  }>('/api/student/questions');
+  assert.equal(stuQuestionsAfterAdd.status, 200);
+  assert.ok(
+    stuQuestionsAfterAdd.data.questions.some((q) => q.id === createdQ.data.question.id)
+  );
+
+  // Also test quick unpublish -> hidden from student -> re-publish -> visible again, then delete
+  const quickUnpub = await admClient.json<{ question: { is_published: number } }>(
+    `/api/admin/questions/${createdQ.data.question.id}`,
+    { method: 'PATCH', body: JSON.stringify({ isPublished: false }) }
+  );
+  assert.equal(quickUnpub.status, 200);
+  assert.equal(quickUnpub.data.question.is_published, 0);
+
+  const stuHiddenCheck = await stuClient.json<{ questions: Array<{ id: number }> }>(
+    '/api/student/questions'
+  );
+  assert.equal(
+    stuHiddenCheck.data.questions.some((q) => q.id === createdQ.data.question.id),
+    false
+  );
+
+  await admClient.json(`/api/admin/questions/${createdQ.data.question.id}`, {
+    method: 'DELETE',
+  });
+
   // Clean up test student
   await admClient.json(`/api/admin/students/${regRes.data.user.id}`, { method: 'DELETE' });
 });

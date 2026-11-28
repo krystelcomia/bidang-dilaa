@@ -618,6 +618,7 @@ router.get('/questions', async (req, res) => {
        q.category_id,
        qc.name AS category_name,
        q.difficulty,
+       q.target_grade_level,
        q.status,
        q.is_published,
        q.prep_seconds,
@@ -749,7 +750,17 @@ router.get('/questions/:id', async (req, res) => {
 });
 
 router.post('/questions', async (req: AuthRequest, res) => {
-  const { title, content, categoryId, difficulty, status, isPublished, prepSeconds } = req.body ?? {};
+  const {
+    title,
+    content,
+    categoryId,
+    difficulty,
+    targetGradeLevel,
+    status,
+    isPublished,
+    prepSeconds,
+    assignToStudents,
+  } = req.body ?? {};
   const cleanTitle = typeof title === 'string' ? title.trim() : '';
   const cleanContent = typeof content === 'string' ? content.trim() : '';
   const catId = Number(categoryId);
@@ -757,6 +768,13 @@ router.post('/questions', async (req: AuthRequest, res) => {
     difficulty === 'Easy' || difficulty === 'Intermediate' || difficulty === 'Advanced'
       ? difficulty
       : 'Intermediate';
+  const cleanTargetGrade =
+    targetGradeLevel === 'JHS' ||
+    targetGradeLevel === 'SHS' ||
+    targetGradeLevel === 'Kolehiyo' ||
+    targetGradeLevel === 'Pangkalahatan'
+      ? targetGradeLevel
+      : 'Pangkalahatan';
   const cleanStatus =
     status === 'active' || status === 'inactive' || status === 'archived' ? status : 'active';
   const pub = isPublished === false ? 0 : 1;
@@ -776,13 +794,14 @@ router.post('/questions', async (req: AuthRequest, res) => {
 
   const now = nowIso();
   const result = await db.get<{ id: number }>(
-    `INSERT INTO questions (title, content, category_id, difficulty, status, is_published, prep_seconds, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO questions (title, content, category_id, difficulty, target_grade_level, status, is_published, prep_seconds, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      RETURNING id`,
     cleanTitle,
     cleanContent,
     catId,
     cleanDifficulty,
+    cleanTargetGrade,
     cleanStatus,
     pub,
     prep,
@@ -792,13 +811,57 @@ router.post('/questions', async (req: AuthRequest, res) => {
   );
 
   const newId = Number(result!.id);
+
+  // Automatically surface newly created active & published questions in every active student account
+  let assignedCount = 0;
+  const shouldAssignToStudents = cleanStatus === 'active' && pub === 1 && assignToStudents !== false;
+  if (shouldAssignToStudents) {
+    const activeStudents = await db.all<{ id: number }>(
+      "SELECT id FROM users WHERE role = 'student' AND status = 'active'"
+    );
+    for (const st of activeStudents) {
+      const sid = Number(st.id);
+      await db.run(
+        `INSERT INTO student_question_assignments
+           (student_user_id, question_id, assignment_mode, status, allow_resubmit, assigned_by, assigned_at)
+         VALUES (?, ?, 'manual', 'pending', 0, ?, ?)
+         ON CONFLICT(student_user_id, question_id) DO UPDATE SET
+           assignment_mode = 'manual',
+           assigned_by = ?,
+           assigned_at = ?`,
+        sid,
+        newId,
+        req.user!.id,
+        now,
+        req.user!.id,
+        now
+      );
+      await createNotification({
+        recipientUserId: sid,
+        type: 'question_assigned',
+        title: 'Bagong Tanong para sa Pagsasalita',
+        message: `May bagong tanong na "${cleanTitle}" na maaari mo nang sagutin.`,
+        relatedEntityType: 'question',
+        relatedEntityId: newId,
+      });
+      assignedCount += 1;
+    }
+  }
+
   await logActivity({
     actorUserId: req.user!.id,
     actorRole: 'admin',
     action: 'question_created',
     entityType: 'question',
     entityId: newId,
-    details: { title: cleanTitle, difficulty: cleanDifficulty, status: cleanStatus, isPublished: pub === 1 },
+    details: {
+      title: cleanTitle,
+      difficulty: cleanDifficulty,
+      targetGradeLevel: cleanTargetGrade,
+      status: cleanStatus,
+      isPublished: pub === 1,
+      assignedCount,
+    },
     ipAddress: getClientIp(req),
   });
 
@@ -810,7 +873,7 @@ router.post('/questions', async (req: AuthRequest, res) => {
     newId
   );
 
-  res.status(201).json({ question: created });
+  res.status(201).json({ question: created, assignedCount });
 });
 
 router.patch('/questions/:id', async (req: AuthRequest, res) => {
@@ -822,7 +885,16 @@ router.patch('/questions/:id', async (req: AuthRequest, res) => {
     return;
   }
 
-  const { title, content, categoryId, difficulty, status, isPublished, prepSeconds } = req.body ?? {};
+  const {
+    title,
+    content,
+    categoryId,
+    difficulty,
+    targetGradeLevel,
+    status,
+    isPublished,
+    prepSeconds,
+  } = req.body ?? {};
   const cleanTitle = typeof title === 'string' ? title.trim() : String(existing.title);
   const cleanContent = typeof content === 'string' ? content.trim() : String(existing.content);
   const catId = categoryId !== undefined ? Number(categoryId) : Number(existing.category_id);
@@ -830,6 +902,13 @@ router.patch('/questions/:id', async (req: AuthRequest, res) => {
     difficulty === 'Easy' || difficulty === 'Intermediate' || difficulty === 'Advanced'
       ? difficulty
       : String(existing.difficulty);
+  const cleanTargetGrade =
+    targetGradeLevel === 'JHS' ||
+    targetGradeLevel === 'SHS' ||
+    targetGradeLevel === 'Kolehiyo' ||
+    targetGradeLevel === 'Pangkalahatan'
+      ? targetGradeLevel
+      : String(existing.target_grade_level ?? 'Pangkalahatan');
   const cleanStatus =
     status === 'active' || status === 'inactive' || status === 'archived'
       ? status
@@ -848,12 +927,13 @@ router.patch('/questions/:id', async (req: AuthRequest, res) => {
 
   await db.run(
     `UPDATE questions
-     SET title = ?, content = ?, category_id = ?, difficulty = ?, status = ?, is_published = ?, prep_seconds = ?, updated_at = ?
+     SET title = ?, content = ?, category_id = ?, difficulty = ?, target_grade_level = ?, status = ?, is_published = ?, prep_seconds = ?, updated_at = ?
      WHERE id = ?`,
     cleanTitle,
     cleanContent,
     catId,
     cleanDifficulty,
+    cleanTargetGrade,
     cleanStatus,
     pub,
     prep,

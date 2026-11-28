@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from './BrandLogo';
+import { Modal } from './Modal';
 
 interface NavItem {
   to: string;
@@ -46,6 +47,8 @@ export function DashboardLayout({
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -109,11 +112,22 @@ export function DashboardLayout({
     };
   }, [profileMenuOpen]);
 
-  const handleLogout = async () => {
+  const requestLogout = () => {
     setProfileMenuOpen(false);
-    setMobileOpen(false);
-    navigate('/', { replace: true });
-    await logout();
+    setConfirmLogoutOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setLoggingOut(true);
+    try {
+      setProfileMenuOpen(false);
+      setMobileOpen(false);
+      setConfirmLogoutOpen(false);
+      navigate('/', { replace: true });
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const isActive = (path: string) =>
@@ -237,7 +251,7 @@ export function DashboardLayout({
             <button
               type="button"
               role="menuitem"
-              onClick={handleLogout}
+              onClick={requestLogout}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12.5px] font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
             >
               <LogOut className="w-4 h-4 shrink-0" />
@@ -334,6 +348,35 @@ export function DashboardLayout({
           <div className="max-w-7xl mx-auto animate-fade-up">{children}</div>
         </main>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        open={confirmLogoutOpen}
+        onClose={() => !loggingOut && setConfirmLogoutOpen(false)}
+        title="Kumpirmahin ang Pag-logout"
+      >
+        <p className="text-sm text-slate-600 mb-5">
+          Sigurado ka bang nais mong mag-logout sa iyong Bidang-Dila account?
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => setConfirmLogoutOpen(false)}
+            className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
+          >
+            Kanselahin
+          </button>
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => void confirmLogout()}
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+          >
+            {loggingOut ? 'Nagla-logout...' : 'Oo, Mag-logout'}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Plus, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { DashboardLayout } from '../../components/Layout';
+import { Modal } from '../../components/Modal';
 import { ThemeToggleCard } from '../../components/ThemeToggleCard';
 import { apiFetch, ApiError } from '../../lib/api';
 import type { EvaluationCriterion } from '../../lib/types';
@@ -16,6 +17,7 @@ export function AdminSettingsPage() {
   const [settings, setSettings] = useState<AdminSettingsState | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [deletingCriterionIdx, setDeletingCriterionIdx] = useState<number | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -265,9 +267,10 @@ export function AdminSettingsPage() {
                           {settings.evaluation_criteria.length > 1 && (
                             <button
                               type="button"
-                              onClick={() => removeCriterion(idx)}
+                              onClick={() => setDeletingCriterionIdx(idx)}
                               className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"
                               title="Tanggalin"
+                              aria-label="Tanggalin ang pamantayan"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -368,6 +371,42 @@ export function AdminSettingsPage() {
           </div>
         </div>
       </div>
+      <Modal
+        open={deletingCriterionIdx !== null}
+        onClose={() => setDeletingCriterionIdx(null)}
+        title="Kumpirmahin ang Pagbura"
+      >
+        <p className="text-sm text-slate-600 mb-5">
+          Sigurado ka bang nais mong tanggalin ang pamantayang{' '}
+          <strong>
+            {deletingCriterionIdx !== null
+              ? settings?.evaluation_criteria[deletingCriterionIdx]?.label || 'ito'
+              : ''}
+          </strong>
+          ?
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setDeletingCriterionIdx(null)}
+            className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
+          >
+            Kanselahin
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (deletingCriterionIdx !== null) {
+                removeCriterion(deletingCriterionIdx);
+                setDeletingCriterionIdx(null);
+              }
+            }}
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 cursor-pointer"
+          >
+            Oo, Tanggalin
+          </button>
+        </div>
+      </Modal>
     </DashboardLayout>
   );
 }

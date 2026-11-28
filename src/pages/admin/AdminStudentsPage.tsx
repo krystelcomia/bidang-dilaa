@@ -63,6 +63,7 @@ export function AdminStudentsPage() {
   });
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -85,10 +86,15 @@ export function AdminStudentsPage() {
   }, [loadStudents]);
 
   const openProfile = async (studentId: number) => {
-    const res = await apiFetch<{ student: StudentRow; responses: VoiceResponseItem[] }>(
-      `/api/admin/students/${studentId}`
-    );
-    setSelectedStudent(res);
+    setActionErr(null);
+    try {
+      const res = await apiFetch<{ student: StudentRow; responses: VoiceResponseItem[] }>(
+        `/api/admin/students/${studentId}`
+      );
+      setSelectedStudent(res);
+    } catch (err) {
+      setActionErr(err instanceof ApiError ? err.message : 'Hindi ma-load ang profile ng mag-aaral.');
+    }
   };
 
   const openEdit = (s: StudentRow) => {
@@ -123,47 +129,70 @@ export function AdminStudentsPage() {
   };
 
   const toggleStatus = async (s: StudentRow) => {
+    setActionErr(null);
     const nextStatus = s.status === 'active' ? 'inactive' : 'active';
-    await apiFetch(`/api/admin/students/${s.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    setActionMsg(
-      `${s.full_name} ay ${nextStatus === 'active' ? 'aktibo na ngayon' : 'na-deactivate na'}.`
-    );
-    void loadStudents();
+    try {
+      await apiFetch(`/api/admin/students/${s.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setActionMsg(
+        `${s.full_name} ay ${nextStatus === 'active' ? 'aktibo na ngayon' : 'na-deactivate na'}.`
+      );
+      void loadStudents();
+    } catch (err) {
+      setActionErr(err instanceof ApiError ? err.message : 'Hindi ma-update ang katayuan ng mag-aaral.');
+    }
   };
 
   const handleDelete = async () => {
     if (!deletingStudent) return;
-    await apiFetch(`/api/admin/students/${deletingStudent.id}`, { method: 'DELETE' });
-    setDeletingStudent(null);
-    setActionMsg('Tuluyang nabura ang account ng mag-aaral.');
-    void loadStudents();
+    setDeleting(true);
+    setActionErr(null);
+    try {
+      await apiFetch(`/api/admin/students/${deletingStudent.id}`, { method: 'DELETE' });
+      setDeletingStudent(null);
+      setActionMsg('Tuluyang nabura ang account ng mag-aaral.');
+      void loadStudents();
+    } catch (err) {
+      setActionErr(err instanceof ApiError ? err.message : 'Hindi mabura ang account ng mag-aaral.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const openAssignModal = async (s: StudentRow) => {
     setAssignModalStudent(s);
     setAssignAllowResubmit(false);
-    const qRes = await apiFetch<{ questions: AssignedQuestion[] }>(
-      '/api/admin/questions?status=active&published=true'
-    );
-    setAllQuestions(qRes.questions);
-    setAssignQuestionId(qRes.questions[0] ? String(qRes.questions[0].id) : '');
+    setActionErr(null);
+    try {
+      const qRes = await apiFetch<{ questions: AssignedQuestion[] }>(
+        '/api/admin/questions?status=active&published=true'
+      );
+      setAllQuestions(qRes.questions);
+      setAssignQuestionId(qRes.questions[0] ? String(qRes.questions[0].id) : '');
+    } catch (err) {
+      setActionErr(err instanceof ApiError ? err.message : 'Hindi ma-load ang mga tanong.');
+    }
   };
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignModalStudent || !assignQuestionId) return;
-    await apiFetch(`/api/admin/students/${assignModalStudent.id}/assign-question`, {
-      method: 'POST',
-      body: JSON.stringify({
-        questionId: Number(assignQuestionId),
-        allowResubmit: assignAllowResubmit,
-      }),
-    });
-    setAssignModalStudent(null);
-    setActionMsg('Matagumpay na naitalaga ang tanong sa mag-aaral.');
+    setActionErr(null);
+    try {
+      await apiFetch(`/api/admin/students/${assignModalStudent.id}/assign-question`, {
+        method: 'POST',
+        body: JSON.stringify({
+          questionId: Number(assignQuestionId),
+          allowResubmit: assignAllowResubmit,
+        }),
+      });
+      setAssignModalStudent(null);
+      setActionMsg('Matagumpay na naitalaga ang tanong sa mag-aaral.');
+    } catch (err) {
+      setActionErr(err instanceof ApiError ? err.message : 'Hindi maitalaga ang tanong sa mag-aaral.');
+    }
   };
 
   return (
@@ -194,6 +223,19 @@ export function AdminStudentsPage() {
           <button
             type="button"
             onClick={() => setActionMsg(null)}
+            className="text-xs font-bold underline cursor-pointer"
+          >
+            Isara
+          </button>
+        </div>
+      )}
+
+      {actionErr && !editingStudent && !deletingStudent && (
+        <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 flex items-center justify-between">
+          <span>{actionErr}</span>
+          <button
+            type="button"
+            onClick={() => setActionErr(null)}
             className="text-xs font-bold underline cursor-pointer"
           >
             Isara
@@ -587,9 +629,14 @@ export function AdminStudentsPage() {
       {/* Delete Confirmation Modal */}
       <Modal
         open={Boolean(deletingStudent)}
-        onClose={() => setDeletingStudent(null)}
+        onClose={() => !deleting && setDeletingStudent(null)}
         title="Kumpirmahin ang Pagbura"
       >
+        {actionErr && (
+          <div className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+            {actionErr}
+          </div>
+        )}
         <p className="text-sm text-slate-600 mb-5">
           Sigurado ka bang nais mong burahin ang account ni{' '}
           <strong>{deletingStudent?.full_name}</strong>? Mabubura rin ang lahat ng kanyang voice
@@ -598,6 +645,7 @@ export function AdminStudentsPage() {
         <div className="flex justify-end gap-2">
           <button
             type="button"
+            disabled={deleting}
             onClick={() => setDeletingStudent(null)}
             className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
           >
@@ -605,10 +653,11 @@ export function AdminStudentsPage() {
           </button>
           <button
             type="button"
+            disabled={deleting}
             onClick={() => void handleDelete()}
-            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
           >
-            Burahin nang Tuluyan
+            {deleting ? 'Binubura...' : 'Burahin nang Tuluyan'}
           </button>
         </div>
       </Modal>

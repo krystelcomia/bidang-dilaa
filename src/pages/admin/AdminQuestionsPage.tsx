@@ -8,6 +8,7 @@ import {
   EyeOff,
   MessageSquare,
   Plus,
+  RotateCcw,
   Search,
   Send,
   Trash2,
@@ -29,6 +30,7 @@ interface AdminQuestionRow {
   category_id: number;
   category_name: string;
   difficulty: QuestionDifficulty;
+  target_grade_level?: string;
   status: QuestionStatus;
   is_published: number;
   prep_seconds: number;
@@ -41,6 +43,7 @@ export function AdminQuestionsPage() {
   const [questions, setQuestions] = useState<AdminQuestionRow[]>([]);
   const [categories, setCategories] = useState<QuestionCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -49,33 +52,53 @@ export function AdminQuestionsPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [savingQuestion, setSavingQuestion] = useState(false);
   const [form, setForm] = useState({
     title: '',
     content: '',
     categoryId: '',
     difficulty: 'Intermediate' as QuestionDifficulty,
+    targetGradeLevel: 'Pangkalahatan',
     status: 'active' as QuestionStatus,
     isPublished: true,
     prepSeconds: 15,
+    assignToStudents: true,
   });
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const [assignModalQ, setAssignModalQ] = useState<AdminQuestionRow | null>(null);
   const [studentsList, setStudentsList] = useState<
     Array<{ id: number; full_name: string; student_id_number: string; status: string }>
   >([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
   const [assignAllActive, setAssignAllActive] = useState(false);
+  const [assignAllowResubmit, setAssignAllowResubmit] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  const [patchingId, setPatchingId] = useState<number | null>(null);
   const [deletingQ, setDeletingQ] = useState<AdminQuestionRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const loadCategories = useCallback(async () => {
-    const res = await apiFetch<{ categories: QuestionCategory[] }>('/api/admin/categories');
-    setCategories(res.categories);
+    try {
+      const res = await apiFetch<{ categories: QuestionCategory[] }>('/api/admin/categories');
+      setCategories(res.categories);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Hindi ma-load ang mga kategorya.');
+    }
   }, []);
 
   const loadQuestions = useCallback(async () => {
     setLoading(true);
+    setActionError(null);
     const params = new URLSearchParams();
     if (search.trim()) params.set('search', search.trim());
     if (categoryId) params.set('categoryId', categoryId);
@@ -87,6 +110,8 @@ export function AdminQuestionsPage() {
         `/api/admin/questions?${params.toString()}`
       );
       setQuestions(res.questions);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Hindi ma-load ang mga tanong.');
     } finally {
       setLoading(false);
     }
@@ -103,14 +128,18 @@ export function AdminQuestionsPage() {
   const openCreateModal = () => {
     setEditingId(null);
     setFormError(null);
+    setAddingCategory(false);
+    setNewCategoryName('');
     setForm({
       title: '',
       content: '',
       categoryId: categories[0] ? String(categories[0].id) : '',
       difficulty: 'Intermediate',
+      targetGradeLevel: 'Pangkalahatan',
       status: 'active',
       isPublished: true,
       prepSeconds: 15,
+      assignToStudents: true,
     });
     setFormOpen(true);
   };
@@ -118,16 +147,44 @@ export function AdminQuestionsPage() {
   const openEditModal = (q: AdminQuestionRow) => {
     setEditingId(q.id);
     setFormError(null);
+    setAddingCategory(false);
+    setNewCategoryName('');
     setForm({
       title: q.title,
       content: q.content,
       categoryId: String(q.category_id),
       difficulty: q.difficulty,
+      targetGradeLevel: q.target_grade_level || 'Pangkalahatan',
       status: q.status,
       isPublished: Number(q.is_published) === 1,
       prepSeconds: q.prep_seconds,
+      assignToStudents: false,
     });
     setFormOpen(true);
+  };
+
+  const handleCreateCategory = async () => {
+    const clean = newCategoryName.trim();
+    if (!clean) {
+      setFormError('Ilagay ang pangalan ng bagong kategorya.');
+      return;
+    }
+    setSavingCategory(true);
+    setFormError(null);
+    try {
+      const res = await apiFetch<{ category: QuestionCategory }>('/api/admin/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name: clean }),
+      });
+      await loadCategories();
+      setForm((f) => ({ ...f, categoryId: String(res.category.id) }));
+      setNewCategoryName('');
+      setAddingCategory(false);
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : 'Hindi maidagdag ang kategorya.');
+    } finally {
+      setSavingCategory(false);
+    }
   };
 
   const handleSaveQuestion = async (e: React.FormEvent) => {
@@ -138,6 +195,7 @@ export function AdminQuestionsPage() {
       return;
     }
 
+    setSavingQuestion(true);
     try {
       const payload = {
         ...form,
@@ -151,59 +209,109 @@ export function AdminQuestionsPage() {
         });
         setToast('Na-update na ang tanong.');
       } else {
-        await apiFetch('/api/admin/questions', {
+        const res = await apiFetch<{ assignedCount?: number }>('/api/admin/questions', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        setToast('Matagumpay na naidagdag ang bagong tanong.');
+        const assignedCount = Number(res.assignedCount ?? 0);
+        setToast(
+          assignedCount > 0
+            ? `Matagumpay na naidagdag ang bagong tanong at naipadala sa ${assignedCount} aktibong mag-aaral!`
+            : 'Matagumpay na naidagdag ang bagong tanong.'
+        );
       }
       setFormOpen(false);
-      void loadQuestions();
+      await loadQuestions();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Hindi ma-save ang tanong.');
+    } finally {
+      setSavingQuestion(false);
     }
   };
 
   const quickPatch = async (q: AdminQuestionRow, patch: Record<string, unknown>, msg: string) => {
-    await apiFetch(`/api/admin/questions/${q.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
-    setToast(msg);
-    void loadQuestions();
+    setPatchingId(q.id);
+    setActionError(null);
+    try {
+      await apiFetch(`/api/admin/questions/${q.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      setToast(msg);
+      await loadQuestions();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Hindi ma-update ang tanong.');
+    } finally {
+      setPatchingId(null);
+    }
   };
 
   const openAssignModal = async (q: AdminQuestionRow) => {
     setAssignModalQ(q);
     setSelectedStudentIds([]);
     setAssignAllActive(false);
-    const res = await apiFetch<{
-      students: Array<{ id: number; full_name: string; student_id_number: string; status: string }>;
-    }>('/api/admin/students?status=active');
-    setStudentsList(res.students);
+    setAssignAllowResubmit(false);
+    setAssignError(null);
+    setLoadingStudents(true);
+    try {
+      const res = await apiFetch<{
+        students: Array<{ id: number; full_name: string; student_id_number: string; status: string }>;
+      }>('/api/admin/students?status=active');
+      setStudentsList(res.students);
+    } catch (err) {
+      setStudentsList([]);
+      setAssignError(
+        err instanceof ApiError ? err.message : 'Hindi ma-load ang listahan ng mga mag-aaral.'
+      );
+    } finally {
+      setLoadingStudents(false);
+    }
   };
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignModalQ) return;
-    const res = await apiFetch<{ message: string }>(`/api/admin/questions/${assignModalQ.id}/assign`, {
-      method: 'POST',
-      body: JSON.stringify({
-        assignAllActive,
-        studentIds: selectedStudentIds,
-      }),
-    });
-    setAssignModalQ(null);
-    setToast(res.message);
+    if (!assignAllActive && selectedStudentIds.length === 0) {
+      setAssignError('Pumili ng kahit isang aktibong mag-aaral o piliin ang LAHAT.');
+      return;
+    }
+    setAssigning(true);
+    setAssignError(null);
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/admin/questions/${assignModalQ.id}/assign`, {
+        method: 'POST',
+        body: JSON.stringify({
+          assignAllActive,
+          studentIds: selectedStudentIds,
+          allowResubmit: assignAllowResubmit,
+        }),
+      });
+      setAssignModalQ(null);
+      setToast(res.message);
+    } catch (err) {
+      setAssignError(err instanceof ApiError ? err.message : 'Hindi maitalaga ang tanong.');
+    } finally {
+      setAssigning(false);
+    }
   };
 
   const handleDelete = async () => {
     if (!deletingQ) return;
-    await apiFetch(`/api/admin/questions/${deletingQ.id}`, { method: 'DELETE' });
-    setDeletingQ(null);
-    setToast('Nabura na ang tanong.');
-    void loadQuestions();
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiFetch(`/api/admin/questions/${deletingQ.id}`, { method: 'DELETE' });
+      setDeletingQ(null);
+      setToast('Nabura na ang tanong.');
+      await loadQuestions();
+    } catch (err) {
+      setDeleteError(err instanceof ApiError ? err.message : 'Hindi mabura ang tanong.');
+    } finally {
+      setDeleting(false);
+    }
   };
+
+  const hasActiveFilter = Boolean(search.trim() || categoryId || difficulty || statusFilter);
 
   return (
     <DashboardLayout
@@ -223,13 +331,29 @@ export function AdminQuestionsPage() {
         </div>
       )}
 
+      {actionError && (
+        <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 flex items-center justify-between">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-xs font-bold underline cursor-pointer"
+          >
+            Isara
+          </button>
+        </div>
+      )}
+
       {/* Top Controls */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 mb-6 flex flex-wrap gap-3 items-center justify-between">
         <div className="flex flex-wrap gap-3 flex-1 min-w-[260px]">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="admin-questions-search"
+              name="searchQuestions"
               type="text"
+              aria-label="Maghanap ng tanong"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Maghanap ng tanong..."
@@ -238,6 +362,7 @@ export function AdminQuestionsPage() {
           </div>
 
           <select
+            aria-label="Salain ayon sa kategorya"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
@@ -251,6 +376,7 @@ export function AdminQuestionsPage() {
           </select>
 
           <select
+            aria-label="Salain ayon sa antas"
             value={difficulty}
             onChange={(e) => setDifficulty(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
@@ -262,6 +388,7 @@ export function AdminQuestionsPage() {
           </select>
 
           <select
+            aria-label="Salain ayon sa status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
@@ -271,6 +398,22 @@ export function AdminQuestionsPage() {
             <option value="inactive">Inactive</option>
             <option value="archived">Archived</option>
           </select>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setCategoryId('');
+                setDifficulty('');
+                setStatusFilter('');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>I-reset</span>
+            </button>
+          )}
         </div>
 
         <button
@@ -332,6 +475,11 @@ export function AdminQuestionsPage() {
                     >
                       {Number(q.is_published) === 1 ? 'Published' : 'Draft / Unpublished'}
                     </span>
+                    {q.target_grade_level && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                        {q.target_grade_level}
+                      </span>
+                    )}
                   </div>
 
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -356,14 +504,16 @@ export function AdminQuestionsPage() {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={patchingId === q.id}
                     onClick={() => void openAssignModal(q)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 text-xs font-semibold hover:bg-blue-100 disabled:opacity-50 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Italaga</span>
                   </button>
                   <button
                     type="button"
+                    disabled={patchingId === q.id}
                     onClick={() =>
                       void quickPatch(
                         q,
@@ -374,7 +524,8 @@ export function AdminQuestionsPage() {
                       )
                     }
                     title={Number(q.is_published) === 1 ? 'I-unpublish' : 'I-publish'}
-                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 cursor-pointer"
+                    aria-label={Number(q.is_published) === 1 ? 'I-unpublish' : 'I-publish'}
+                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 disabled:opacity-50 cursor-pointer"
                   >
                     {Number(q.is_published) === 1 ? (
                       <EyeOff className="w-4 h-4" />
@@ -384,6 +535,7 @@ export function AdminQuestionsPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={patchingId === q.id}
                     onClick={() =>
                       void quickPatch(
                         q,
@@ -392,7 +544,8 @@ export function AdminQuestionsPage() {
                       )
                     }
                     title={q.status === 'active' ? 'I-archive' : 'I-activate'}
-                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-amber-700 hover:border-amber-300 cursor-pointer"
+                    aria-label={q.status === 'active' ? 'I-archive' : 'I-activate'}
+                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-amber-700 hover:border-amber-300 disabled:opacity-50 cursor-pointer"
                   >
                     {q.status === 'active' ? (
                       <Archive className="w-4 h-4" />
@@ -402,17 +555,24 @@ export function AdminQuestionsPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={patchingId === q.id}
                     onClick={() => openEditModal(q)}
                     title="I-edit"
-                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 cursor-pointer"
+                    aria-label="I-edit ang tanong"
+                    className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 disabled:opacity-50 cursor-pointer"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDeletingQ(q)}
+                    disabled={patchingId === q.id}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeletingQ(q);
+                    }}
                     title="Burahin"
-                    className="p-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 cursor-pointer"
+                    aria-label="Burahin ang tanong"
+                    className="p-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 disabled:opacity-50 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -430,7 +590,7 @@ export function AdminQuestionsPage() {
         title={editingId ? 'I-edit ang Tanong (Tagalog)' : 'Magdagdag ng Bagong Tanong (Tagalog)'}
         subtitle="Siguraduhing natural at wasto ang balarilang Filipino ng tanong."
       >
-        <form onSubmit={handleSaveQuestion} className="space-y-4">
+        <form onSubmit={handleSaveQuestion} className="space-y-3">
           {formError && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
               {formError}
@@ -446,7 +606,7 @@ export function AdminQuestionsPage() {
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="Hal. Kahalagahan ng Wikang Pambansa"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
             />
           </div>
 
@@ -455,28 +615,57 @@ export function AdminQuestionsPage() {
               Nilalaman ng Tanong sa Filipino (Question Content)
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={form.content}
               onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
               placeholder="Hal. Bakit mahalagang mahalin at gamitin ang wikang Filipino sa makabagong panahon?"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
             />
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Kategorya</label>
-              <select
-                value={form.categoryId}
-                onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-semibold text-slate-600">Kategorya</label>
+                <button
+                  type="button"
+                  onClick={() => setAddingCategory((prev) => !prev)}
+                  className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                >
+                  {addingCategory ? 'Kanselahin' : '+ Bagong Kategorya'}
+                </button>
+              </div>
+              {addingCategory ? (
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="Pangalan ng kategorya"
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingCategory}
+                    onClick={() => void handleCreateCategory()}
+                    className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {savingCategory ? '...' : 'Idagdag'}
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={form.categoryId}
+                  onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div>
@@ -497,6 +686,24 @@ export function AdminQuestionsPage() {
             </div>
 
             <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Angkop na Antas ng Mag-aaral
+              </label>
+              <select
+                value={form.targetGradeLevel}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, targetGradeLevel: e.target.value }))
+                }
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+              >
+                <option value="Pangkalahatan">Pangkalahatan (Lahat)</option>
+                <option value="JHS">Junior High School (JHS)</option>
+                <option value="SHS">Senior High School (SHS)</option>
+                <option value="Kolehiyo">Kolehiyo</option>
+              </select>
+            </div>
+
+            <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
               <select
                 value={form.status}
@@ -511,7 +718,7 @@ export function AdminQuestionsPage() {
               </select>
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Oras ng Paghahanda (Segundo)
               </label>
@@ -526,19 +733,34 @@ export function AdminQuestionsPage() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.isPublished}
-              onChange={(e) => setForm((f) => ({ ...f, isPublished: e.target.checked }))}
-              className="rounded border-slate-300 text-blue-600"
-            />
-            <span>I-publish agad upang makita at masagutan ng mga mag-aaral</span>
-          </label>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.isPublished}
+                onChange={(e) => setForm((f) => ({ ...f, isPublished: e.target.checked }))}
+                className="rounded border-slate-300 text-blue-600"
+              />
+              <span>I-publish agad upang makita at masagutan ng mga mag-aaral</span>
+            </label>
+
+            {!editingId && form.isPublished && form.status === 'active' && (
+              <label className="flex items-center gap-2 text-sm text-blue-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.assignToStudents}
+                  onChange={(e) => setForm((f) => ({ ...f, assignToStudents: e.target.checked }))}
+                  className="rounded border-blue-300 text-blue-600"
+                />
+                <span>Italaga at abisuhan agad ang lahat ng aktibong mag-aaral</span>
+              </label>
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
+              disabled={savingQuestion}
               onClick={() => setFormOpen(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
             >
@@ -546,9 +768,14 @@ export function AdminQuestionsPage() {
             </button>
             <button
               type="submit"
-              className="px-6 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold cursor-pointer"
+              disabled={savingQuestion}
+              className="px-6 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
             >
-              {editingId ? 'I-update ang Tanong' : 'I-save at Idagdag'}
+              {savingQuestion
+                ? 'Sine-save...'
+                : editingId
+                  ? 'I-update ang Tanong'
+                  : 'I-save at Idagdag'}
             </button>
           </div>
         </form>
@@ -557,10 +784,16 @@ export function AdminQuestionsPage() {
       {/* Assign Question Modal */}
       <Modal
         open={Boolean(assignModalQ)}
-        onClose={() => setAssignModalQ(null)}
+        onClose={() => !assigning && setAssignModalQ(null)}
         title={`Italaga ang Tanong: ${assignModalQ?.title || ''}`}
       >
         <form onSubmit={handleAssignSubmit} className="space-y-4">
+          {assignError && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+              {assignError}
+            </div>
+          )}
+
           <label className="flex items-center gap-2 text-sm font-semibold text-blue-700 cursor-pointer p-3 rounded-xl bg-blue-50 border border-blue-200">
             <input
               type="checkbox"
@@ -573,7 +806,11 @@ export function AdminQuestionsPage() {
 
           {!assignAllActive && (
             <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
-              {studentsList.length === 0 ? (
+              {loadingStudents ? (
+                <p className="p-4 text-xs text-slate-400 text-center">
+                  Nilo-load ang mga aktibong mag-aaral...
+                </p>
+              ) : studentsList.length === 0 ? (
                 <p className="p-4 text-xs text-slate-500 text-center">
                   Walang aktibong rehistradong mag-aaral.
                 </p>
@@ -604,9 +841,20 @@ export function AdminQuestionsPage() {
             </div>
           )}
 
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={assignAllowResubmit}
+              onChange={(e) => setAssignAllowResubmit(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600"
+            />
+            <span>Payagan ang muling pagsusumite kung nasagutan na dati</span>
+          </label>
+
           <div className="flex justify-end gap-2">
             <button
               type="button"
+              disabled={assigning}
               onClick={() => setAssignModalQ(null)}
               className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
             >
@@ -614,9 +862,10 @@ export function AdminQuestionsPage() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold cursor-pointer"
+              disabled={assigning || loadingStudents}
+              className="px-5 py-2 rounded-xl bg-brand-gradient text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
             >
-              Kumpirmahin ang Pagtatalaga
+              {assigning ? 'Itinatalaga...' : 'Kumpirmahin ang Pagtatalaga'}
             </button>
           </div>
         </form>
@@ -625,15 +874,22 @@ export function AdminQuestionsPage() {
       {/* Delete Confirmation */}
       <Modal
         open={Boolean(deletingQ)}
-        onClose={() => setDeletingQ(null)}
-        title="Burahin ang Tanong"
+        onClose={() => !deleting && setDeletingQ(null)}
+        title="Kumpirmahin ang Pagbura ng Tanong"
       >
+        {deleteError && (
+          <div className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+            {deleteError}
+          </div>
+        )}
         <p className="text-sm text-slate-600 mb-5">
           Sigurado ka bang nais mong burahin ang tanong na <strong>{deletingQ?.title}</strong>?
+          Mabubura rin ang kaugnay nitong mga tugon at audio recording.
         </p>
         <div className="flex justify-end gap-2">
           <button
             type="button"
+            disabled={deleting}
             onClick={() => setDeletingQ(null)}
             className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
           >
@@ -641,10 +897,11 @@ export function AdminQuestionsPage() {
           </button>
           <button
             type="button"
+            disabled={deleting}
             onClick={() => void handleDelete()}
-            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
           >
-            Burahin
+            {deleting ? 'Binubura...' : 'Oo, Burahin'}
           </button>
         </div>
       </Modal>

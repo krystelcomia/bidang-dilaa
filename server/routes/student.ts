@@ -858,7 +858,7 @@ router.get('/questions', async (req: AuthRequest, res) => {
        LEFT JOIN student_question_assignments sqa
          ON sqa.question_id = q.id AND sqa.student_user_id = ?
        WHERE q.status = 'active' AND q.is_published = 1
-       ORDER BY q.created_at DESC`,
+       ORDER BY q.created_at DESC, q.id DESC`,
       userId,
       userId,
       userId
@@ -886,7 +886,7 @@ router.get('/questions', async (req: AuthRequest, res) => {
        JOIN question_categories qc ON qc.id = q.category_id
        WHERE sqa.student_user_id = ?
          AND q.status = 'active' AND q.is_published = 1
-       ORDER BY sqa.assigned_at DESC`,
+       ORDER BY sqa.assigned_at DESC, q.id DESC`,
       userId,
       userId,
       userId
@@ -910,7 +910,13 @@ router.get('/questions', async (req: AuthRequest, res) => {
     const aDone = a.attempt_count > 0 && a.allow_resubmit !== 1 ? 1 : 0;
     const bDone = b.attempt_count > 0 && b.allow_resubmit !== 1 ? 1 : 0;
     if (aDone !== bDone) return aDone - bDone;
-    return gradeRank((a as Record<string, unknown>).target_grade_level) - gradeRank((b as Record<string, unknown>).target_grade_level);
+    const aManual = (a as Record<string, unknown>).assignment_mode === 'manual' ? 0 : 1;
+    const bManual = (b as Record<string, unknown>).assignment_mode === 'manual' ? 0 : 1;
+    if (aManual !== bManual) return aManual - bManual;
+    return (
+      gradeRank((a as Record<string, unknown>).target_grade_level) -
+      gradeRank((b as Record<string, unknown>).target_grade_level)
+    );
   });
 
   const filtered = normalized.filter((r) => {

@@ -3,12 +3,26 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, LogIn, Menu, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from './BrandLogo';
+import { Modal } from './Modal';
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true);
+    try {
+      setConfirmLogoutOpen(false);
+      setMobileMenuOpen(false);
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   const isHome = location.pathname === '/';
   const isLogin = location.pathname === '/login';
@@ -59,7 +73,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void logout()}
+                  onClick={() => setConfirmLogoutOpen(true)}
                   className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Log Out
@@ -139,16 +153,25 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="pt-3 border-t border-slate-100 flex gap-2.5">
               {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigate(user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold"
-                >
-                  Pumunta sa Dashboard
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate(user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+                    }}
+                    className="flex-1 py-2.5 rounded-xl bg-brand-gradient text-white text-sm font-semibold cursor-pointer"
+                  >
+                    Pumunta sa Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLogoutOpen(true)}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold cursor-pointer"
+                  >
+                    Log Out
+                  </button>
+                </>
               ) : (
                 <>
                   <Link
@@ -187,6 +210,34 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+
+      <Modal
+        open={confirmLogoutOpen}
+        onClose={() => !loggingOut && setConfirmLogoutOpen(false)}
+        title="Kumpirmahin ang Pag-logout"
+      >
+        <p className="text-sm text-slate-600 mb-5">
+          Sigurado ka bang nais mong mag-logout sa iyong Bidang-Dila account?
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => setConfirmLogoutOpen(false)}
+            className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
+          >
+            Kanselahin
+          </button>
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => void handleConfirmLogout()}
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+          >
+            {loggingOut ? 'Nagla-logout...' : 'Oo, Mag-logout'}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -338,21 +338,6 @@ export async function initDatabase(): Promise<void> {
     }
 
     for (const q of INITIAL_QUESTIONS) {
-      const existingQ = await db.get<{ id: number; target_grade_level: string }>(
-        'SELECT id, target_grade_level FROM questions WHERE title = ? LIMIT 1',
-        q.title
-      );
-      if (existingQ) {
-        if (!existingQ.target_grade_level) {
-          await db.run(
-            'UPDATE questions SET target_grade_level = ? WHERE id = ?',
-            q.targetGradeLevel,
-            Number(existingQ.id)
-          );
-        }
-        continue;
-      }
-
       const cat = await db.get<{ id: number }>(
         'SELECT id FROM question_categories WHERE slug = ?',
         q.categorySlug
@@ -360,15 +345,43 @@ export async function initDatabase(): Promise<void> {
       if (cat) {
         await db.run(
           `INSERT INTO questions (title, content, category_id, difficulty, target_grade_level, status, is_published, prep_seconds, created_by)
-           VALUES (?, ?, ?, ?, ?, 'active', 1, ?, ?)`,
+           SELECT ?, ?, ?, ?, ?, 'active', 1, ?, ?
+           WHERE NOT EXISTS (SELECT 1 FROM questions WHERE title = ?)`,
           q.title,
           q.content,
           Number(cat.id),
           q.difficulty,
           q.targetGradeLevel,
           q.prepSeconds,
-          adminRow?.id ?? null
+          adminRow?.id ?? null,
+          q.title
         );
+      }
+
+      const matchingRows = await db.all<{ id: number; target_grade_level: string; resp_cnt: number | string }>(
+        `SELECT q.id, q.target_grade_level,
+                (SELECT COUNT(*) FROM voice_responses vr WHERE vr.question_id = q.id) AS resp_cnt
+         FROM questions q
+         WHERE q.title = ?
+         ORDER BY q.id ASC`,
+        q.title
+      );
+
+      if (matchingRows.length > 0) {
+        const keepRow = matchingRows.find((r) => Number(r.resp_cnt) > 0) ?? matchingRows[0];
+        if (!keepRow.target_grade_level) {
+          await db.run(
+            'UPDATE questions SET target_grade_level = ? WHERE id = ?',
+            q.targetGradeLevel,
+            Number(keepRow.id)
+          );
+        }
+        // Clean up untouched duplicate rows created by concurrent serverless cold starts
+        for (const row of matchingRows) {
+          if (Number(row.id) !== Number(keepRow.id) && Number(row.resp_cnt) === 0) {
+            await db.run('DELETE FROM questions WHERE id = ?', Number(row.id));
+          }
+        }
       }
     }
 
