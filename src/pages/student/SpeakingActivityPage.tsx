@@ -305,6 +305,7 @@ export function SpeakingActivityPage() {
       const data = await apiFetch<SpeakingHistoryRefreshResponse>(url);
       if (data.activeSession) {
         setSession(data.activeSession);
+        sessionIdRef.current = data.activeSession.id;
       }
       setCurrentResponses(data.currentResponses);
       setSessionsHistory(data.sessionsHistory);
@@ -337,9 +338,14 @@ export function SpeakingActivityPage() {
     };
   }, [refreshHistoryFromServer]);
 
-  // Transition into Review Step once recording stops and audioBlob is ready
+  // Transition into Review Step once recording stops and non-empty audioBlob is ready
   useEffect(() => {
-    if (recorder.recorderStatus === 'stopped' && recorder.audioBlob && !isReviewStep) {
+    if (
+      recorder.recorderStatus === 'stopped' &&
+      recorder.audioBlob &&
+      recorder.audioBlob.size > 0 &&
+      !isReviewStep
+    ) {
       setInitialCapturedTranscript(recorder.finalTranscript);
       setIsReviewStep(true);
     }
@@ -390,11 +396,17 @@ export function SpeakingActivityPage() {
 
     try {
       const formData = new FormData();
-      const ext = recorder.audioBlob.type.includes('mp4')
-        ? 'm4a'
-        : recorder.audioBlob.type.includes('ogg')
-          ? 'ogg'
-          : 'webm';
+      const lowerType = recorder.audioBlob.type.toLowerCase();
+      const ext =
+        lowerType.includes('mp4') || lowerType.includes('m4a') || lowerType.includes('aac')
+          ? 'm4a'
+          : lowerType.includes('ogg')
+            ? 'ogg'
+            : lowerType.includes('wav')
+              ? 'wav'
+              : lowerType.includes('mpeg') || lowerType.includes('mp3')
+                ? 'mp3'
+                : 'webm';
       formData.append('audio', recorder.audioBlob, `voice-response.${ext}`);
       formData.append('questionId', String(currentQuestion.id));
       if (currentQuestion.assignment_id) {
@@ -746,6 +758,8 @@ export function SpeakingActivityPage() {
                       {recorder.recorderStatus === 'recording' &&
                         'Aktibong nakikinig at nagre-record ng boses (Tagalog fil-PH)...'}
                       {recorder.recorderStatus === 'paused' && 'Naka-pause ang pag-record'}
+                      {recorder.recorderStatus === 'stopped' &&
+                        'Inihahanda ang iyong voice recording...'}
                     </p>
                   </div>
 

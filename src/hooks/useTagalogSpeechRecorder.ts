@@ -122,6 +122,9 @@ export function useTagalogSpeechRecorder() {
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const timerRef = useRef<number | null>(null);
   const restartTimerRef = useRef<number | null>(null);
+  const stopTimeoutRef = useRef<number | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const interimTranscriptRef = useRef('');
   const elapsedRef = useRef(0);
   const hadSpeechErrorBlockingRestartRef = useRef(false);
 
@@ -129,6 +132,13 @@ export function useTagalogSpeechRecorder() {
     statusRef.current = next;
     setRecorderStatus(next);
   };
+
+  const revokeCurrentAudioUrl = useCallback(() => {
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  }, []);
 
   const stopTimer = () => {
     if (timerRef.current !== null) {
@@ -144,6 +154,24 @@ export function useTagalogSpeechRecorder() {
       setElapsedSeconds(elapsedRef.current);
     }, 1000);
   };
+
+  const releaseStreamAndAudioCtx = useCallback(() => {
+    if (stopTimeoutRef.current !== null) {
+      window.clearTimeout(stopTimeoutRef.current);
+      stopTimeoutRef.current = null;
+    }
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    setAnalyserNode(null);
+  }, []);
 
   const cleanupMediaResources = useCallback(() => {
     stopTimer();
@@ -164,32 +192,23 @@ export function useTagalogSpeechRecorder() {
     }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
+        mediaRecorderRef.current.ondataavailable = null;
+        mediaRecorderRef.current.onstop = null;
         mediaRecorderRef.current.stop();
       } catch {
         // ignore
       }
     }
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
-      }
-      streamRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-    setAnalyserNode(null);
-  }, []);
+    mediaRecorderRef.current = null;
+    releaseStreamAndAudioCtx();
+  }, [releaseStreamAndAudioCtx]);
 
   useEffect(() => {
     return () => {
       cleanupMediaResources();
-      if (audioUrl) {
-        URL.revokeObjectURL(audioUrl);
-      }
+      revokeCurrentAudioUrl();
     };
-  }, [cleanupMediaResources, audioUrl]);
+  }, [cleanupMediaResources, revokeCurrentAudioUrl]);
 
   const startSpeechEngine = useCallback(() => {
     const Ctor = getSpeechRecognitionConstructor();
@@ -232,7 +251,9 @@ export function useTagalogSpeechRecorder() {
           interimBuf += transcriptPiece;
         }
       }
-      setInterimTranscript(interimBuf.trim());
+      const cleanedInterim = interimBuf.trim();
+      interimTranscriptRef.current = cleanedInterim;
+      setInterimTranscript(cleanedInterim);
     };
 
     recognition.onerror = (ev: SpeechRecognitionErrorEventLike) => {
@@ -265,7 +286,7 @@ export function useTagalogSpeechRecorder() {
     };
 
     recognition.onend = () => {
-      // Flush leftover interim text? Better not force-commit unverified interim unless clean, just clear interim preview
+      interimTranscriptRef.current = '';
       setInterimTranscript('');
       if (statusRef.current === 'recording' && !hadSpeechErrorBlockingRestartRef.current) {
         setSpeechState('reconnecting');
@@ -299,12 +320,11 @@ export function useTagalogSpeechRecorder() {
       return;
     }
 
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
-      setAudioUrl(null);
-    }
+    revokeCurrentAudioUrl();
+    setAudioUrl(null);
     setAudioBlob(null);
     setFinalTranscript('');
+    interimTranscriptRef.current = '';
     setInterimTranscript('');
     elapsedRef.current = 0;
     setElapsedSeconds(0);
@@ -322,23 +342,43 @@ export function useTagalogSpeechRecorder() {
       streamRef.current = stream;
       setMicPermission('granted');
 
-      // Setup Web Audio API AnalyserNode for real waveform visualization
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 128;
-        analyser.smoothingTimeConstant = 0.78;
-        source.connect(analyser);
-        audioCtxRef.current = ctx;
-        setAnalyserNode(analyser);
+      // Setup Web Audio API AnalyserNode for real waveform visualization (non-blocking)
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            void ctx.resume().catch(() => {});
+          }
+          const source = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.78;
+          source.connect(analyser);
+          audioCtxRef.current = ctx;
+          setAnalyserNode(analyser);
+        }
+      } catch {
+        // Waveform visualizer is optional; keep MediaRecorder active
       }
 
       const mimeType = selectSupportedAudioMime();
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
+      let recorder: MediaRecorder;
+      if (mimeType) {
+        try {
+          recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
+        } catch {
+          recorder = new MediaRecorder(stream, { mimeType });
+        }
+      } else {
+        try {
+          recorder = new MediaRecorder(stream, { audioBitsPerSecond: 64000 });
+        } catch {
+          recorder = new MediaRecorder(stream);
+        }
+      }
 
       setCanPause(typeof recorder.pause === 'function');
 
@@ -351,8 +391,23 @@ export function useTagalogSpeechRecorder() {
       recorder.onstop = () => {
         const blobType = recorder.mimeType || mimeType || 'audio/webm';
         const blob = new Blob(audioChunksRef.current, { type: blobType });
-        setAudioBlob(blob);
+        mediaRecorderRef.current = null;
+        releaseStreamAndAudioCtx();
+
+        if (blob.size === 0) {
+          setAudioBlob(null);
+          setAudioUrl(null);
+          setMicError(
+            'Walang na-record na audio mula sa mikropono. Maghintay ng kahit 1 segundo habang nagsasalita bago pindutin ang Stop Recording.'
+          );
+          updateStatus('idle');
+          return;
+        }
+
         const url = URL.createObjectURL(blob);
+        revokeCurrentAudioUrl();
+        audioUrlRef.current = url;
+        setAudioBlob(blob);
         setAudioUrl(url);
       };
 
@@ -367,6 +422,7 @@ export function useTagalogSpeechRecorder() {
         setSpeechState('unsupported');
       }
     } catch (err) {
+      releaseStreamAndAudioCtx();
       updateStatus('idle');
       const name = err instanceof DOMException ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -384,7 +440,7 @@ export function useTagalogSpeechRecorder() {
         setMicError('Hindi mabuksan ang mikropono. Pakisuri ang audio settings ng iyong device.');
       }
     }
-  }, [audioUrl, speechSupported, startSpeechEngine]);
+  }, [releaseStreamAndAudioCtx, revokeCurrentAudioUrl, speechSupported, startSpeechEngine]);
 
   const pauseRecording = useCallback(() => {
     if (statusRef.current !== 'recording') return;
@@ -432,6 +488,8 @@ export function useTagalogSpeechRecorder() {
     if (recognitionRef.current) {
       try {
         recognitionRef.current.onend = null;
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
         recognitionRef.current.stop();
       } catch {
         // ignore
@@ -439,46 +497,47 @@ export function useTagalogSpeechRecorder() {
       recognitionRef.current = null;
     }
 
-    if (interimTranscript.trim()) {
-      const leftover = interimTranscript.trim();
+    const leftover = interimTranscriptRef.current.trim();
+    if (leftover) {
       setFinalTranscript((prev) => formatSegmentWithPunctuation(prev, leftover));
+      interimTranscriptRef.current = '';
       setInterimTranscript('');
     }
 
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      try {
+        if (rec.state === 'recording' && typeof rec.requestData === 'function') {
+          rec.requestData();
+        }
+      } catch {
+        // ignore
       }
-      streamRef.current = null;
+      rec.stop();
+      // Safety fallback only if browser fails to fire onstop cleanly
+      stopTimeoutRef.current = window.setTimeout(() => {
+        releaseStreamAndAudioCtx();
+      }, 1500);
+    } else {
+      releaseStreamAndAudioCtx();
     }
-
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-    setAnalyserNode(null);
     setSpeechState(speechSupported ? 'ready' : 'unsupported');
-  }, [interimTranscript, speechSupported]);
+  }, [releaseStreamAndAudioCtx, speechSupported]);
 
   const resetRecording = useCallback(() => {
     cleanupMediaResources();
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
-    }
+    revokeCurrentAudioUrl();
     setAudioUrl(null);
     setAudioBlob(null);
     setFinalTranscript('');
+    interimTranscriptRef.current = '';
     setInterimTranscript('');
     elapsedRef.current = 0;
     setElapsedSeconds(0);
     setMicError(null);
     updateStatus('idle');
     setSpeechState(speechSupported ? 'ready' : 'unsupported');
-  }, [audioUrl, cleanupMediaResources, speechSupported]);
+  }, [cleanupMediaResources, revokeCurrentAudioUrl, speechSupported]);
 
   return {
     recorderStatus,

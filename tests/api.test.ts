@@ -892,6 +892,49 @@ test('Continuous Start Speaking session, history persistence, and Admin Correct/
     method: 'DELETE',
   });
 
+  // 6. Voice upload handles diverse browser container MIMEs and saves byte-for-byte for Admin playback & review
+  const voiceSamples = [
+    { filename: 'safari-voice.m4a', type: 'audio/mp4;codecs=mp4a.40.2', transcript: 'Unang boses mula sa browser.' },
+    { filename: 'fallback-voice.webm', type: 'application/octet-stream', transcript: 'Pangalawang boses na walang mimetype.' },
+  ];
+  for (const sample of voiceSamples) {
+    const startSampleSess = await stuClient.json<{ session: { id: number }; question: { id: number } }>(
+      '/api/student/speaking-sessions/start',
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+    assert.equal(startSampleSess.status, 200);
+    const vf = new FormData();
+    vf.append('audio', new Blob([wavBuf], { type: sample.type }), sample.filename);
+    vf.append('questionId', String(startSampleSess.data.question.id));
+    vf.append('speakingSessionId', String(startSampleSess.data.session.id));
+    vf.append('continuous', 'true');
+    vf.append('durationSeconds', '7');
+    vf.append('finalTranscript', sample.transcript);
+
+    const vUp = await stuClient.json<{ id: number; response: { id: number } }>(
+      '/api/student/responses',
+      { method: 'POST', body: vf }
+    );
+    assert.equal(vUp.status, 201);
+
+    const admDash = await admClient.json<{
+      recentPendingResponses: Array<{ id: number }>;
+    }>('/api/admin/dashboard');
+    assert.ok(admDash.data.recentPendingResponses.some((r) => r.id === vUp.data.id));
+
+    const admAll = await admClient.json<{
+      responses: Array<{ id: number; final_transcript: string }>;
+    }>(`/api/admin/responses?studentUserId=${regRes.data.user.id}`);
+    const savedForAdmin = admAll.data.responses.find((r) => r.id === vUp.data.id);
+    assert.ok(savedForAdmin);
+    assert.equal(savedForAdmin!.final_transcript, sample.transcript);
+
+    const admAudio = await admClient.fetch(`/api/responses/${vUp.data.id}/audio`);
+    assert.equal(admAudio.status, 200);
+    const audioArr = Buffer.from(await admAudio.arrayBuffer());
+    assert.equal(audioArr.equals(wavBuf), true);
+  }
+
   // Clean up test student
   await admClient.json(`/api/admin/students/${regRes.data.user.id}`, { method: 'DELETE' });
 });

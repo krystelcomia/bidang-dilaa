@@ -82,7 +82,11 @@ export function getAudioStorageDir(): string {
 }
 
 async function applyPostgresSchema(pool: Pool): Promise<void> {
-  await pool.query(`
+  const client = await pool.connect();
+  try {
+    // Prevent concurrent serverless cold starts from colliding on Postgres CREATE TABLE IF NOT EXISTS type catalog
+    await client.query('SELECT pg_advisory_lock(84729103)');
+    await client.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       email TEXT NOT NULL UNIQUE,
@@ -297,6 +301,10 @@ async function applyPostgresSchema(pool: Pool): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at);
     CREATE INDEX IF NOT EXISTS idx_student_requests_student_status ON student_requests(student_user_id, status, created_at);
   `);
+  } finally {
+    await client.query('SELECT pg_advisory_unlock(84729103)').catch(() => {});
+    client.release();
+  }
 }
 
 function applySqliteSchema(db: NodeSqliteDb): void {

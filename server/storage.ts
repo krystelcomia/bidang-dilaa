@@ -78,13 +78,18 @@ export async function readAudioBuffer(
 
   if (storageKey.startsWith('pg:')) {
     const db = await getDb();
-    const row = await db.get<{ data: Uint8Array | Buffer; mime_type: string }>(
+    const row = await db.get<{ data: Uint8Array | Buffer | string; mime_type: string }>(
       'SELECT data, mime_type FROM audio_blobs WHERE storage_key = ?',
       storageKey
     );
     if (!row) return null;
+    const buffer = Buffer.isBuffer(row.data)
+      ? row.data
+      : typeof row.data === 'string' && row.data.startsWith('\\x')
+        ? Buffer.from(row.data.slice(2), 'hex')
+        : Buffer.from(row.data);
     return {
-      buffer: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data),
+      buffer,
       mimeType: row.mime_type,
     };
   }

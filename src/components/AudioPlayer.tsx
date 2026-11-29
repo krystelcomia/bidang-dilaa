@@ -81,6 +81,12 @@ export function AudioPlayer({ src, knownDurationSeconds = 0, title }: AudioPlaye
             setDuration(d);
           }
         }}
+        onDurationChange={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d) && d > 0) {
+            setDuration(d);
+          }
+        }}
         onTimeUpdate={(e) => {
           setCurrentTime(e.currentTarget.currentTime);
         }}

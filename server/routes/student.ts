@@ -23,25 +23,65 @@ const ALLOWED_AUDIO_MIMES = new Set([
   'audio/webm',
   'audio/webm;codecs=opus',
   'video/webm',
+  'video/mp4',
   'audio/mp4',
+  'audio/x-m4a',
+  'audio/aac',
   'audio/mpeg',
   'audio/mp3',
   'audio/ogg',
   'audio/ogg;codecs=opus',
+  'application/ogg',
   'audio/wav',
   'audio/wave',
   'audio/x-wav',
+  'audio/flac',
+  'audio/3gpp',
 ]);
+
+const ALLOWED_AUDIO_EXTS = new Set(['.webm', '.ogg', '.m4a', '.mp4', '.mp3', '.wav', '.aac', '.flac']);
 
 function inferExtension(mimeType: string, originalName: string): string {
   const lowerMime = mimeType.toLowerCase();
   if (lowerMime.includes('webm')) return '.webm';
   if (lowerMime.includes('ogg')) return '.ogg';
-  if (lowerMime.includes('mp4')) return '.m4a';
+  if (lowerMime.includes('mp4') || lowerMime.includes('m4a') || lowerMime.includes('aac')) {
+    return '.m4a';
+  }
   if (lowerMime.includes('mpeg') || lowerMime.includes('mp3')) return '.mp3';
   if (lowerMime.includes('wav')) return '.wav';
+  if (lowerMime.includes('flac')) return '.flac';
   const ext = path.extname(originalName).toLowerCase();
-  return ['.webm', '.ogg', '.m4a', '.mp3', '.wav'].includes(ext) ? ext : '.webm';
+  return ALLOWED_AUDIO_EXTS.has(ext) ? ext : '.webm';
+}
+
+function resolveCanonicalAudioMime(mimeType: string, ext: string): string {
+  const clean = mimeType.toLowerCase().trim();
+  if (clean && clean !== 'application/octet-stream') {
+    return mimeType;
+  }
+  if (ext === '.m4a' || ext === '.mp4') return 'audio/mp4';
+  if (ext === '.ogg') return 'audio/ogg';
+  if (ext === '.mp3') return 'audio/mpeg';
+  if (ext === '.wav') return 'audio/wav';
+  if (ext === '.aac') return 'audio/aac';
+  return 'audio/webm';
+}
+
+function isAllowedAudioMime(mimeType: string, originalName: string): boolean {
+  const lower = mimeType.toLowerCase().trim();
+  const base = lower.split(';')[0].trim();
+  if (ALLOWED_AUDIO_MIMES.has(lower) || ALLOWED_AUDIO_MIMES.has(base)) {
+    return true;
+  }
+  if (base.startsWith('audio/')) {
+    return true;
+  }
+  if (base === 'application/octet-stream') {
+    const ext = path.extname(originalName).toLowerCase();
+    return ALLOWED_AUDIO_EXTS.has(ext);
+  }
+  return false;
 }
 
 const upload = multer({
@@ -1044,8 +1084,7 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
     res.status(400).json({ error: 'Kinakailangan ang na-record na boses bago magsumite.' });
     return;
   }
-  const normalizedMime = file.mimetype.toLowerCase().split(';')[0].trim();
-  if (!ALLOWED_AUDIO_MIMES.has(file.mimetype.toLowerCase()) && !ALLOWED_AUDIO_MIMES.has(normalizedMime)) {
+  if (!isAllowedAudioMime(file.mimetype, file.originalname)) {
     res.status(400).json({ error: `Hindi sinusuportahang uri ng audio file (${file.mimetype}).` });
     return;
   }
@@ -1066,6 +1105,27 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
     );
     if (sess) {
       validSessionId = Number(sess.id);
+    }
+  }
+  if (continuousFlag && !validSessionId) {
+    const fallbackSess = await db.get<{ id: number }>(
+      `SELECT id FROM speaking_sessions
+       WHERE student_user_id = ? AND status = 'active'
+       ORDER BY started_at DESC, id DESC LIMIT 1`,
+      userId
+    );
+    if (fallbackSess) {
+      validSessionId = Number(fallbackSess.id);
+    } else {
+      const createdSess = await db.get<{ id: number }>(
+        `INSERT INTO speaking_sessions (student_user_id, status, started_at, last_activity_at)
+         VALUES (?, 'active', ?, ?)
+         RETURNING id`,
+        userId,
+        nowIso(),
+        nowIso()
+      );
+      validSessionId = Number(createdSess!.id);
     }
   }
 
@@ -1122,9 +1182,10 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
     : 0;
 
   const ext = inferExtension(file.mimetype, file.originalname);
+  const effectiveMime = resolveCanonicalAudioMime(file.mimetype, ext);
   const { storageKey } = await saveAudioFile({
     buffer: file.buffer,
-    mimeType: file.mimetype,
+    mimeType: effectiveMime,
     extension: ext,
   });
 
@@ -1138,9 +1199,14 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
         const assignRes = await tx.get<{ id: number }>(
           `INSERT INTO student_question_assignments (student_user_id, question_id, assignment_mode, status, assigned_at, completed_at)
            VALUES (?, ?, 'random', 'completed', ?, ?)
+           ON CONFLICT(student_user_id, question_id) DO UPDATE SET
+             status = 'completed',
+             allow_resubmit = 0,
+             completed_at = ?
            RETURNING id`,
           userId,
           questionId,
+          now,
           now,
           now
         );
@@ -1184,7 +1250,7 @@ router.post('/responses', upload.single('audio'), async (req: AuthRequest, res) 
         newRespId,
         storageKey,
         file.originalname || `recording${ext}`,
-        file.mimetype,
+        effectiveMime,
         file.size,
         now
       );
